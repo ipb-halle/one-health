@@ -604,9 +604,6 @@ export const CompoundSearchPageComponent: React.FC = () => {
                         tooltip="Show selected records in neighborhood explorer"
                         tooltipOptions={{ showDelay: 800, position: 'bottom' }}
                         onClick={() => {
-                            neighborhoodExplorerStore.setIds(
-                                selectedCompounds.map((x) => x.id),
-                            );
                             neighborhoodExplorerStore.addNodes(
                                 selectedCompounds.map((x) => ({
                                     data: {

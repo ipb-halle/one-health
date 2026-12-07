@@ -50,20 +50,19 @@ export const EdgeModel = types.model('EdgeModel', {
 
 export const NeighborhoodExplorerStore = types
     .model('NeighborhoodExplorerStore', {
-        ids: types.optional(types.array(types.string), []),
         nodes: types.optional(types.array(NodeModel), []),
         edges: types.optional(types.array(EdgeModel), []),
     })
     .views((self) => ({
+        get ids() {
+            return [...self.nodes.map((node) => node.id), ...self.edges.map((edge) => edge.id)];
+        },
+
         get elements() {
             return [...self.nodes, ...self.edges];
         },
     }))
     .actions((self) => ({
-        setIds(value: string[]) {
-            self.ids.replace(value);
-        },
-
         addNodes(value: Array<{ data?: Partial<NodeDataPayload>; position?: Position | undefined }>) {
             const nextNodes = value.map((node) => {
                 const data = node?.data ?? {};
@@ -80,7 +79,6 @@ export const NeighborhoodExplorerStore = types
             });
 
             self.nodes.replace([...self.nodes, ...nextNodes]);
-            self.ids.replace(self.nodes.map((node) => node.id));
         },
 
         setGraphData(
@@ -120,10 +118,8 @@ export const NeighborhoodExplorerStore = types
 
             self.nodes.replace(nextNodes);
             self.edges.replace(nextEdges);
-            self.ids.replace(self.nodes.map((node) => node.id));
         },        
         clear() {
-            self.ids.replace([]);
             self.nodes.replace([]);
             self.edges.replace([]);
         },
