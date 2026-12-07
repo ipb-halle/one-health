@@ -121,54 +121,7 @@ export const NeighborhoodExplorerStore = types
             self.nodes.replace(nextNodes);
             self.edges.replace(nextEdges);
             self.ids.replace(self.nodes.map((node) => node.id));
-        },
-
-        setFromStringifiedElements(value: string) {
-            const parsed: unknown = JSON.parse(value);
-            const elements = Array.isArray(parsed) ? parsed : [];
-            const nodes = elements.filter(
-                (item: unknown): item is Record<string, unknown> => item != null && typeof item === 'object' && 'group' in item && (item as Record<string, unknown>).group === 'nodes',
-            );
-            const edges = elements.filter(
-                (item: unknown): item is Record<string, unknown> => item != null && typeof item === 'object' && 'group' in item && (item as Record<string, unknown>).group === 'edges',
-            );
-
-            const nextNodes = nodes.map((node) => {
-                const data = (node.data as Partial<NodeDataPayload>) ?? {};
-                const id = String(data.id ?? '');
-
-                return NodeModel.create({
-                    id,
-                    label: String(data.label ?? id),
-                    group: 'nodes',
-                    data: { id, label: data.label ?? id, color: data.color ?? '#000000' } as NodeDataPayload,
-                    position: (node.position as Position) ?? undefined,
-                    color: data?.color ?? undefined,
-                });
-            });
-
-            const nextEdges = edges.map((edge) => {
-                const data = (edge.data as Partial<EdgeDataPayload>) ?? {};
-                const source = String(data.source ?? (edge.source as string) ?? '');
-                const target = String(data.target ?? (edge.target as string) ?? '');
-                const label = String(data.label ?? `${source}->${target}`);
-                const fallbackId = `${source}::${target}::${label}`;
-                const id = String(data.id ?? fallbackId);
-
-                return EdgeModel.create({
-                    id,
-                    source,
-                    target,
-                    group: 'edges',
-                    data: { id, source, target, label, direction: data.direction } as EdgeDataPayload,
-                });
-            });
-
-            self.nodes.replace(nextNodes);
-            self.edges.replace(nextEdges);
-            self.ids.replace(self.nodes.map((node) => node.id));
-        },
-
+        },        
         clear() {
             self.ids.replace([]);
             self.nodes.replace([]);

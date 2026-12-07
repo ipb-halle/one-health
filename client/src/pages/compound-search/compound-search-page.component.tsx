@@ -34,7 +34,7 @@ import { observer } from 'mobx-react-lite';
 export interface CompoundSearchQuery {
     value?: string;
     matchMode?: string;
-    threshold?: any;
+    threshold?: number;
 }
 
 export interface ExactSearchQuery {
@@ -604,7 +604,6 @@ export const CompoundSearchPageComponent: React.FC = () => {
                         tooltip="Show selected records in neighborhood explorer"
                         tooltipOptions={{ showDelay: 800, position: 'bottom' }}
                         onClick={() => {
-                            console.log(selectedCompounds);
                             neighborhoodExplorerStore.setIds(
                                 selectedCompounds.map((x) => x.id),
                             );

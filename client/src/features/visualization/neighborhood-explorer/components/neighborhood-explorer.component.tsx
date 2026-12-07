@@ -102,7 +102,7 @@ const NeighborhoodExplorerComponent: React.FC<GraphExplorerProps> = ({
             ),
         );
 
-        if (neighborhoodExplorerStore.nodes.length === 0) {
+        if (neighborhoodExplorerStore.nodes?.length === 0) {
             const viz = await graphVisualizationHistoryService.get(
                 '0',
                 messageService!,

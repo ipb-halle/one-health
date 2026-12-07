@@ -114,7 +114,6 @@ class CytoscapeInteractiveChartComponent extends Component<CytoscapeInteractiveC
                 node.addClass('selected');
                 //node.style('background-color', 'yellow');  // Highlight matching nodes
                 this.selectedNodes.push(node);
-            } else {
             }
         });
 
