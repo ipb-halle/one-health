@@ -2,7 +2,6 @@ import { Component } from 'react';
 import CytoscapeComponent from 'react-cytoscapejs';
 import cytoscape, { CoseLayoutOptions } from 'cytoscape';
 import cxtmenu from 'cytoscape-cxtmenu';
-import Cytoscape from 'cytoscape';
 import { getSnapshot } from 'mobx-state-tree';
 import { MessageService } from '@/core/api/messages/interfaces/message-service';
 
@@ -10,7 +9,7 @@ import { darkenHexColor } from '@/shared';
 import { GraphService } from '@/core/api/http/interfaces/graph-service';
 import { INeighborhoodExplorerStore } from '@/store/NeighborhoodExplorerStore';
 
-Cytoscape.use(cxtmenu);
+cytoscape.use(cxtmenu);
 
 interface CytoscapeInteractiveChartProps {
     elements: any;
