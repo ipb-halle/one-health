@@ -6,7 +6,8 @@ import { useContext } from "react";
 import { logout } from '@/generated/auth/auth/auth';
 import { useNavigate } from "react-router-dom";
 import DesktopStartComponent from "./DesktopStartComponent";
-import { useDesktopUpload } from "./DesktopUploadButton";
+import { useDesktopUpload, DesktopUploadInput } from
+    './DesktopUploadButton';
 
 const DesktopHeader: React.FC = () => {
     const rootStore = useContext(RootStoreContext);
@@ -14,7 +15,7 @@ const DesktopHeader: React.FC = () => {
     const navigate = useNavigate();
     const screenDeviceStore = rootStore.screenDeviceStore;
 
-    const { uploadItem, FileInputRenderer } = useDesktopUpload();
+    const { fileInputRef, isUploading, openFilePicker, handleFileSelect, } = useDesktopUpload();
 
     const legalItems: MenuItem = {
         label: 'Legal',
@@ -72,6 +73,16 @@ const DesktopHeader: React.FC = () => {
             }
         },
     };
+
+    const uploadItem: MenuItem = {
+        label: isUploading
+            ? 'Uploading...'
+            : 'Upload Document',
+        icon: 'pi pi-upload',
+        disabled: isUploading,
+        command: openFilePicker,
+    };
+
     const items: MenuItem[] = [legalItems, visItems, uploadItem, authItems];
     if (location.pathname !== '/') {
         items.unshift({
@@ -91,7 +102,10 @@ const DesktopHeader: React.FC = () => {
                 start={<DesktopStartComponent />}
                 pt={{ start: { style: { marginRight: 'auto' } } }}
             />
-            <FileInputRenderer />
+            <DesktopUploadInput
+                fileInputRef={fileInputRef}
+                onFileSelect={handleFileSelect}
+            />
         </div>
     );
 };

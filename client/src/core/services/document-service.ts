@@ -11,7 +11,7 @@ import { MessageService } from '@/core/api/messages/interfaces/message-service';
 export class IDocumentService extends BaseDataService {
     uploadDocument(
         file: File,
-        messageService: MessageService,
+        messageService?: MessageService,
         httpResponseHandlerSettings?: IHttpResponseHandlerSettings | undefined,
     ): Promise<any> {
         throw Error();
@@ -25,22 +25,26 @@ export class DocumentService extends IDocumentService {
 
     uploadDocument(
         file: File,
-        messageService: MessageService,
+        messageService?: MessageService,
         httpResponseHandlerSettings?: IHttpResponseHandlerSettings | undefined,
     ): Promise<any> {
         const formData = new FormData();
         formData.append('file', file);
+
+        const responseHandler = messageService
+            ? new OnCreateResponseHandler(
+                this.entityTitle,
+                messageService,
+                httpResponseHandlerSettings,
+            )
+            : undefined;
 
         return this.handleRequest<any>(
             httpRequest<any>(`${this.url}`, {
                 method: 'POST',
                 body: formData,
             }),
-            new OnCreateResponseHandler(
-                this.entityTitle,
-                messageService,
-                httpResponseHandlerSettings,
-            ),
+            responseHandler,
         );
     }
 }
