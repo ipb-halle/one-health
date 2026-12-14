@@ -1,1 +1,2 @@
-This is the main branch.
+The featuring implemented on this branch is explained 
+in '/docs/document-processing-pipeline.md'.
