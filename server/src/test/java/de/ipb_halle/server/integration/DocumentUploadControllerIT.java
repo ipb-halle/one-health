@@ -77,7 +77,7 @@ class DocumentUploadControllerIT {
             "file",
             "document.pdf",
             "application/pdf",
-            "PDF content here".getBytes()
+            "%PDF-1.4\nPDF content here".getBytes()
         );
 
         // Act
@@ -241,7 +241,7 @@ class DocumentUploadControllerIT {
     void uploadDocument_multipleFiles_createsIndependentRecords() throws Exception {
         // Arrange
         MockMultipartFile file1 = new MockMultipartFile(
-            "file", "doc1.pdf", "application/pdf", "Content 1".getBytes()
+            "file", "doc1.pdf", "application/pdf", "%PDF-1.4\nContent 1".getBytes()
         );
         MockMultipartFile file2 = new MockMultipartFile(
             "file", "doc2.csv", "text/csv", "Content 2".getBytes()
@@ -275,7 +275,7 @@ class DocumentUploadControllerIT {
             "file",
             originalFilename,
             "application/pdf",
-            "Content".getBytes()
+            "%PDF-1.4\nContent".getBytes()
         );
 
         // Act
@@ -333,7 +333,7 @@ class DocumentUploadControllerIT {
             "file",
             "test.pdf",
             "application/pdf",
-            "Content".getBytes()
+            "%PDF-1.4\nContent".getBytes()
         );
 
         // Act
@@ -364,5 +364,34 @@ class DocumentUploadControllerIT {
                 .andExpect(jsonPath("$.documentId").doesNotExist())
                 .andExpect(jsonPath("$.status").value("ERROR"))
                 .andExpect(jsonPath("$.message").isString());
+    }
+
+    @Test
+    @DisplayName("Should return 400 Bad Request when an executable is disguised with a spoofed PDF Content-Type")
+    void uploadDocument_spoofedExecutableContent_returns400BadRequest() throws Exception {
+        // Arrange - real MZ/DOS executable magic bytes, but declared as a PDF
+        byte[] executableMagicBytes = new byte[]{
+            0x4D, 0x5A, 0x50, 0x00, 0x02, 0x00, 0x00, 0x00,
+            0x04, 0x00, 0x0F, 0x00, (byte) 0xFF, (byte) 0xFF, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        };
+        MockMultipartFile maliciousFile = new MockMultipartFile(
+            "file",
+            "malicious.pdf",
+            "application/pdf",
+            executableMagicBytes
+        );
+
+        // Act & Assert
+        mockMvc.perform(multipart("/api/documents/upload")
+                .file(maliciousFile)
+                .with(csrf()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.documentId").doesNotExist())
+                .andExpect(jsonPath("$.status").value("ERROR"))
+                .andExpect(jsonPath("$.message").value(containsString("does not match")));
+
+        // Verify no record was created
+        assertThat(documentRecordRepository.findAll()).isEmpty();
     }
 }
