@@ -11,8 +11,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -78,6 +80,22 @@ public class DocumentUploadController {
                 HttpStatus.INTERNAL_SERVER_ERROR
             );
         }
+    }
+
+    /**
+     * Handles uploads exceeding the configured multipart size limits,
+     * thrown by the servlet container before the handler method body runs.
+     *
+     * @param e the size-limit exception
+     * @return ResponseEntity with HTTP 413 Payload Too Large
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<DocumentUploadResponseDTO> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException e) {
+        log.warn("Upload rejected: file exceeds maximum allowed size: {}", e.getMessage());
+        return buildErrorResponse(
+            "Uploaded file exceeds the maximum allowed size",
+            HttpStatus.PAYLOAD_TOO_LARGE
+        );
     }
 
     /**
