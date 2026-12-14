@@ -4,32 +4,42 @@ import de.ipb_halle.server.postgre.models.DocumentRecord;
 import de.ipb_halle.server.postgre.models.DocumentRecordStatus;
 import de.ipb_halle.server.postgre.repositories.DocumentRecordRepository;
 import de.ipb_halle.server.services.DocumentUploadService;
+import de.ipb_halle.server.services.FileContentTypeDetector;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.quality.Strictness;
+import org.mockito.junit.jupiter.MockitoSettings;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 @DisplayName("DocumentUploadService Unit Tests")
 class DocumentUploadServiceTest {
 
     @Mock
     private DocumentRecordRepository documentRecordRepository;
 
-    @InjectMocks
+    @Mock
+    private FileContentTypeDetector contentTypeDetector;
+
+    // Built manually rather than via @InjectMocks: the Set<String>/String constructor
+    // args have no mock counterpart and would otherwise be injected as null
     private DocumentUploadService documentUploadService;
 
     private MultipartFile validPdfFile;
@@ -39,12 +49,25 @@ class DocumentUploadServiceTest {
     private MultipartFile invalidMimeTypeFile;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws IOException {
+        documentUploadService = new DocumentUploadService(
+            documentRecordRepository,
+            contentTypeDetector,
+            Set.of("application/pdf", "text/csv", "text/plain"),
+            "doc_"
+        );
+
         validPdfFile = createMockMultipartFile("test.pdf", "application/pdf", "PDF content");
         validCsvFile = createMockMultipartFile("data.csv", "text/csv", "col1,col2\nval1,val2");
         validTxtFile = createMockMultipartFile("notes.txt", "text/plain", "Plain text content");
         emptyFile = createMockMultipartFile("empty.pdf", "application/pdf", "");
         invalidMimeTypeFile = createMockMultipartFile("document.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "DOCX content");
+
+        // Default happy-path content detection: sniffed content matches the declared type
+        when(contentTypeDetector.detect(any(Path.class))).thenAnswer(invocation -> {
+            Path path = invocation.getArgument(0);
+            return path.toString().endsWith(".pdf") ? "application/pdf" : "text/plain";
+        });
     }
 
     @Test
@@ -218,6 +241,37 @@ class DocumentUploadServiceTest {
         assertThatThrownBy(() -> documentUploadService.uploadFile(validPdfFile))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("Database connection error");
+    }
+
+    @Test
+    @DisplayName("Should reject file whose content does not match declared PDF MIME type")
+    void uploadFile_pdfWithExecutableContent_throwsIllegalArgumentException() throws IOException {
+        // Arrange: declared as PDF, but the sniffed content is an executable
+        when(contentTypeDetector.detect(any(Path.class))).thenReturn("application/x-dosexec");
+
+        // Act & Assert
+        assertThatThrownBy(() -> documentUploadService.uploadFile(validPdfFile))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("does not match the declared file type");
+
+        verify(documentRecordRepository, never()).save(any(DocumentRecord.class));
+    }
+
+    @Test
+    @DisplayName("Should delete the temp file when content does not match declared type")
+    void uploadFile_contentMismatch_deletesTempFile() throws IOException {
+        // Arrange
+        when(contentTypeDetector.detect(any(Path.class))).thenReturn("application/x-dosexec");
+
+        ArgumentCaptor<Path> pathCaptor = ArgumentCaptor.forClass(Path.class);
+
+        // Act
+        assertThatThrownBy(() -> documentUploadService.uploadFile(validPdfFile))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        // Assert - the temp file streamed to disk before validation must be cleaned up
+        verify(contentTypeDetector).detect(pathCaptor.capture());
+        assertThat(Files.exists(pathCaptor.getValue())).isFalse();
     }
 
     // Helper method to create real MockMultipartFile
