@@ -22,15 +22,18 @@ public class DocumentUploadService {
     private static final Logger log = LoggerFactory.getLogger(DocumentUploadService.class);
 
     private final DocumentRecordRepository documentRecordRepository;
+    private final FileContentTypeDetector contentTypeDetector;
     private final Set<String> allowedMimeTypes;
     private final String tempFilePrefix;
 
     @Autowired
     public DocumentUploadService(
             DocumentRecordRepository documentRecordRepository,
+            FileContentTypeDetector contentTypeDetector,
             @Value("${document.upload.allowed-mime-types}") Set<String> allowedMimeTypes,
             @Value("${document.upload.temp-file-prefix}") String tempFilePrefix) {
         this.documentRecordRepository = documentRecordRepository;
+        this.contentTypeDetector = contentTypeDetector;
         this.allowedMimeTypes = allowedMimeTypes;
         this.tempFilePrefix = tempFilePrefix;
     }
@@ -51,6 +54,9 @@ public class DocumentUploadService {
 
         // Stream file to temp directory
         Path tempFilePath = streamFileToTemp(file);
+
+        // Validate actual content against the declared MIME type (declared type is client-supplied and spoofable)
+        validateFileContent(tempFilePath, file.getContentType());
 
         // Create and save DocumentRecord
         DocumentRecord documentRecord = new DocumentRecord(
@@ -87,6 +93,35 @@ public class DocumentUploadService {
         }
 
         log.debug("File validation passed for: {}", file.getOriginalFilename());
+    }
+
+    /**
+     * Validates that the file's actual content (sniffed via magic bytes) matches
+     * the declared MIME type, guarding against a spoofed Content-Type header.
+     * Deletes the temp file and throws if the content does not match.
+     *
+     * @param tempFilePath the path of the file already streamed to disk
+     * @param declaredContentType the client-supplied Content-Type
+     * @throws IllegalArgumentException if the sniffed content does not match the declared type
+     * @throws IOException if the file cannot be read for detection
+     */
+    private void validateFileContent(Path tempFilePath, String declaredContentType) throws IOException {
+        String detectedContentType = contentTypeDetector.detect(tempFilePath);
+
+        boolean matches = "application/pdf".equals(declaredContentType)
+                ? "application/pdf".equals(detectedContentType)
+                : detectedContentType != null && detectedContentType.startsWith("text/");
+
+        if (!matches) {
+            Files.deleteIfExists(tempFilePath);
+            log.warn("Upload rejected: declared content type {} does not match detected content type {}",
+                declaredContentType, detectedContentType);
+            throw new IllegalArgumentException(
+                "File content does not match the declared file type"
+            );
+        }
+
+        log.debug("Content validation passed for declared type: {}", declaredContentType);
     }
 
     /**
