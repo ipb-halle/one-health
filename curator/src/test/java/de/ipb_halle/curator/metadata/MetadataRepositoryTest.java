@@ -29,12 +29,12 @@ class MetadataRepositoryTest {
     @Test
     void testFindAllElementTypes() {
         List<ElementType> elements = repository.findAllElementTypes();
-        assertThat(elements).hasSize(5);
+        assertThat(elements).hasSize(9);
     }
 
     @Test
     void testFindAllFieldDefinitions() {
         List<FieldDefinitionEntity> fieldDefinitions = repository.findAllFieldDefinitions();
-        assertThat(fieldDefinitions).hasSize(8);
+        assertThat(fieldDefinitions).hasSize(18);
     }
 }

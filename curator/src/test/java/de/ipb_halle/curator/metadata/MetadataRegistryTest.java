@@ -44,6 +44,37 @@ class MetadataRegistryTest {
     }
 
     @Test
+    void getElementTypeById_returnsSynonymAndSourceRecords() {
+        ElementType synonym = registry.getElementType("SYNONYM");
+        assertThat(synonym).isNotNull();
+        assertThat(synonym.getElementClass()).isEqualTo(ElementClass.NODE);
+        assertThat(synonym.getFieldDefinitions().size()).isEqualTo(3);
+
+        FieldDefinition synonymKind = registry.getFieldDefinition("SYNONYM:kind");
+        assertThat(synonymKind.getFieldType()).isEqualTo(FieldType.ENUM);
+        Map<String, DynEnum> synonymKinds = registry.getDynEnumsByFieldId(synonymKind.getId());
+        assertThat(synonymKinds).containsKeys(
+                "SYNONYM", "SCIENTIFIC_NAME", "EQUIVALENT_NAME", "BLAST_NAME",
+                "GENBANK_COMMON_NAME", "IN_PART", "LAYPERSON", "MISSPELLING",
+                "MISNOMER", "ACRONYM");
+        assertThat(synonymKinds.get("MISNOMER").getDescription())
+                .contains("http://purl.obolibrary.org/obo/OMO_0003007");
+
+        ElementType source = registry.getElementType("SOURCE");
+        assertThat(source).isNotNull();
+        assertThat(source.getElementClass()).isEqualTo(ElementClass.NODE);
+        assertThat(source.getFieldDefinitions().size()).isEqualTo(5);
+
+        FieldDefinition sourceKind = registry.getFieldDefinition("SOURCE:kind");
+        assertThat(sourceKind.getFieldType()).isEqualTo(FieldType.ENUM);
+        Map<String, DynEnum> sourceKinds = registry.getDynEnumsByFieldId(sourceKind.getId());
+        assertThat(sourceKinds).containsKeys("PAPER", "BOOK", "DATABASE");
+
+        assertThat(registry.getElementType("HAS_SYNONYM").getElementClass()).isEqualTo(ElementClass.EDGE);
+        assertThat(registry.getElementType("SOURCED_FROM").getElementClass()).isEqualTo(ElementClass.EDGE);
+    }
+
+    @Test
     void testFieldDefinition() {
         FieldDefinition fieldDef = registry.getFieldDefinition("ORGANISM:primary name");
         assertThat(fieldDef.getName()).isEqualTo("primary name");
