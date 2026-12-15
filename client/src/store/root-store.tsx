@@ -5,6 +5,7 @@ import { ScreenDeviceStore } from './ScreenDeviceStore';
 import { EntityDetailStore } from './EntityDetailStore';
 import { TutorialStore } from './TutorialStore';
 import { AuthStore } from './AuthStore';
+import { FeatureFlagStore } from './FeatureFlagStore';
 
 export const RootStore = types
     .model('RootStore', {
@@ -14,6 +15,9 @@ export const RootStore = types
         entityDetailStore: types.optional(EntityDetailStore, {}),
         tutorialStore: types.optional(TutorialStore, {}),
         authStore: types.optional(AuthStore, {}),
-    });
+    })
+    .volatile(() => ({
+        featureFlagStore: new FeatureFlagStore(),
+    }));
 
 export interface IRootStore extends Instance<typeof RootStore> { }

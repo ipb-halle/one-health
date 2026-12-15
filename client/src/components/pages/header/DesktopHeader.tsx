@@ -14,6 +14,8 @@ const DesktopHeader: React.FC = () => {
     const authStore = rootStore.authStore;
     const navigate = useNavigate();
     const screenDeviceStore = rootStore.screenDeviceStore;
+    const documentUploadEnabled =
+        rootStore.featureFlagStore.documentUploadEnabled;
 
     const { fileInputRef, isUploading, openFilePicker, handleFileSelect, } = useDesktopUpload();
 
@@ -83,7 +85,10 @@ const DesktopHeader: React.FC = () => {
         command: openFilePicker,
     };
 
-    const items: MenuItem[] = [legalItems, visItems, uploadItem, authItems];
+    const items: MenuItem[] = [legalItems, visItems, authItems];
+    if (documentUploadEnabled) {
+        items.splice(2, 0, uploadItem);
+    }
     if (location.pathname !== '/') {
         items.unshift({
             label: 'General Search',
@@ -102,10 +107,12 @@ const DesktopHeader: React.FC = () => {
                 start={<DesktopStartComponent />}
                 pt={{ start: { style: { marginRight: 'auto' } } }}
             />
-            <DesktopUploadInput
-                fileInputRef={fileInputRef}
-                onFileSelect={handleFileSelect}
-            />
+            {documentUploadEnabled && (
+                <DesktopUploadInput
+                    fileInputRef={fileInputRef}
+                    onFileSelect={handleFileSelect}
+                />
+            )}
         </div>
     );
 };

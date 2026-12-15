@@ -1,5 +1,5 @@
 package de.ipb_halle.server.api;
-
+import de.ipb_halle.server.config.FeatureFlags;
 import de.ipb_halle.server.data.dtos.DocumentUploadResponseDTO;
 import de.ipb_halle.server.postgre.models.DocumentRecord;
 import de.ipb_halle.server.services.DocumentUploadService;
@@ -27,10 +27,12 @@ public class DocumentUploadController {
     private static final Logger log = LoggerFactory.getLogger(DocumentUploadController.class);
 
     private final DocumentUploadService documentUploadService;
+    private final FeatureFlags featureFlags;
 
     @Autowired
-    public DocumentUploadController(DocumentUploadService documentUploadService) {
+    public DocumentUploadController(DocumentUploadService documentUploadService, FeatureFlags featureFlags) {
         this.documentUploadService = documentUploadService;
+        this.featureFlags = featureFlags;
     }
 
     /**
@@ -46,6 +48,10 @@ public class DocumentUploadController {
     @PostMapping("/upload")
     public ResponseEntity<DocumentUploadResponseDTO> uploadDocument(
             @RequestParam("file") MultipartFile file) {
+        
+        if(!featureFlags.isDocumentUploadEnabled()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
         try {
             log.info("Document upload initiated for file: {}", file.getOriginalFilename());
 

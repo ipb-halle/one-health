@@ -1,5 +1,5 @@
 package de.ipb_halle.server.services;
-
+import de.ipb_halle.server.config.FeatureFlags;
 import de.ipb_halle.server.postgre.models.DocumentRecord;
 import de.ipb_halle.server.postgre.repositories.DocumentRecordRepository;
 import org.slf4j.Logger;
@@ -20,14 +20,17 @@ public class DocumentPollerService {
 
     private final DocumentRecordRepository documentRepository;
     private final DocumentWorkerService documentWorkerService;
+    private final FeatureFlags featureFlags;
     private final int batchSize;
 
     public DocumentPollerService(DocumentRecordRepository documentRepository,
                                  DocumentWorkerService documentWorkerService,
-                                 @Value("${document.poller.batch-size}") int batchSize) {
+                                 @Value("${document.poller.batch-size}") int batchSize,
+                                 FeatureFlags featureFlags) {
         this.documentRepository = documentRepository;
         this.documentWorkerService = documentWorkerService;
         this.batchSize = batchSize;
+        this.featureFlags = featureFlags;
     }
 
     /**
@@ -42,6 +45,10 @@ public class DocumentPollerService {
      */
     @Scheduled(fixedDelayString = "${document.poller.delay-ms}")
     public void pollAndDispatch() {
+
+        if(!featureFlags.isDocumentUploadEnabled()) {
+            return;
+        }
         try {
             // Fetch a batch of PENDING documents
             List<DocumentRecord> pendingDocuments = documentRepository.findPendingDocumentsForProcessing(batchSize);

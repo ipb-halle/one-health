@@ -9,19 +9,27 @@ import { dependencyFactory } from '@/app/di';
 import { SERVICES } from '@/app/di/service-types';
 import { IDocumentService } from '@/core/services/document-service';
 import MessageServiceContext from '@/app/providers/messages/message-service.context';
+import { RootStoreContext } from '@/app/providers/store-provider';
 
 export const useDesktopUpload = () => {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [isUploading, setIsUploading] = useState(false);
 
+    const rootStore = useContext(RootStoreContext);
+    const documentUploadEnabled =
+        rootStore.featureFlagStore.documentUploadEnabled;
+
     const { messageService } = useContext(MessageServiceContext);
 
     const openFilePicker = useCallback(() => {
+        if (!documentUploadEnabled) return;
         fileInputRef.current?.click();
-    }, []);
+    }, [documentUploadEnabled]);
 
     const handleFileSelect = useCallback(
         async (event: ChangeEvent<HTMLInputElement>) => {
+            if (!documentUploadEnabled) return;
+
             const file = event.target.files?.[0];
 
             // A missing message service must not prevent the upload.
@@ -50,7 +58,7 @@ export const useDesktopUpload = () => {
                 }
             }
         },
-        [messageService],
+        [documentUploadEnabled, messageService],
     );
 
     return {

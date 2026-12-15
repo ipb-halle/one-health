@@ -11,6 +11,7 @@ function App() {
     const rootStore = useContext(RootStoreContext);
     const screenDeviceStore = rootStore.screenDeviceStore;
     const authStore = rootStore.authStore;
+    const featureFlagStore = rootStore.featureFlagStore;
 
     useEffect(
         () => {
@@ -22,6 +23,10 @@ function App() {
     useEffect(() => {
         void authStore.loadCurrentUser();
     }, [authStore]);
+
+    useEffect(() => {
+        void featureFlagStore.load();
+    }, [featureFlagStore]);
 
 
     const appComponent = screenDeviceStore.isMobile ?
