@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-This feature allows a client to upload a document (PDF, CSV or plain text) which is then
+This feature allows a client to upload a document which is then
 asynchronously processed by a downstream extraction service to identify chemical
 compounds. The upload request returns immediately (HTTP `202 Accepted`) with a tracking
 record, while the actual extraction happens in the background through a poll-and-dispatch
@@ -101,9 +101,7 @@ few operational concerns would still need to be addressed before calling this co
   mid-pipeline, a record can remain in `DISPATCHED` indefinitely, or its backing file may
   already be deleted while the record itself is never finalized. There is no sweep job
   that detects and reconciles these "stale" or "orphaned" states.
-- **No retry-count bookkeeping on the record itself.** The worker's failure comments
-  reference incrementing a retry count, but `DocumentRecord` has no such field, so
-  `FAILED` documents cannot be distinguished by how many attempts they already had, and
+- **No retry-count bookkeeping on the record itself.** `FAILED` documents cannot be distinguished by how many attempts they already had, and
   there is no automatic re-queue of `FAILED` records.
 - **No status/result query endpoint.** Clients receive a `documentId` on upload but there
   is no REST endpoint to poll the record's current status or fetch the extraction result
