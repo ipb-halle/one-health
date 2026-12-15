@@ -48,9 +48,4 @@ public interface IntegerFieldRepository extends JpaRepository<IntegerFieldEntity
     @Query("SELECT t FROM IntegerFieldEntity t WHERE t.value = :value AND "
             + "t.id.fieldId = COALESCE(:fieldId, t.id.fieldId) LIMIT 1000")
     List<IntegerFieldEntity> findIntegerFieldsByValue(Integer value, Integer fieldId);
-
-    /**
-     * Fetch all IntegerFields (supports dynamic criteria via {@link JpaSpecificationExecutor}).
-     */
-    List<IntegerFieldEntity> findAll();
 }

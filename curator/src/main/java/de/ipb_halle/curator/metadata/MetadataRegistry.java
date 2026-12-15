@@ -8,11 +8,13 @@
 package de.ipb_halle.curator.metadata;
 
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import static java.util.stream.Collectors.toMap;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,9 +35,11 @@ public class MetadataRegistry {
     private Map<String, ElementType> elementTypesById;
     private Map<Integer, FieldDefinition> fieldDefinitionsById;
     private Map<String, FieldDefinition> fieldDefinitionsByKey;
+    private Set<RelationType> relationTypes;
     private boolean dynEnumsInitialized = false;
     private boolean elementTypesInitialized = false;
     private boolean fieldDefinitionsInitialized = false;
+    private boolean relationTypesInitialized = false;
 
     public void initializeDynEnums(List<DynEnum> dynEnums) {
         if (! fieldDefinitionsInitialized) {
@@ -44,8 +48,8 @@ public class MetadataRegistry {
         if (dynEnumsInitialized) {
             throw new RuntimeException("Duplicate initialization of DynEnums");
         }
-        dynEnumsByLabel = new HashMap<> ();
-        dynEnumsById = new HashMap<> ();
+        dynEnumsByLabel = new ConcurrentHashMap<> ();
+        dynEnumsById = new ConcurrentHashMap<> ();
         for (DynEnum d : dynEnums) {
             mapDynEnum(d);
         }
@@ -54,14 +58,10 @@ public class MetadataRegistry {
 
     private void mapDynEnum(DynEnum d) {
         Integer fieldId = d.getFieldDefinitionId();
-        Map<String, DynEnum> byLabel = dynEnumsByLabel.getOrDefault(
-                fieldId, new HashMap<> ());
-        byLabel.put(d.getLabel(), d);
-        dynEnumsByLabel.put(fieldId, byLabel);
-        Map<Integer, DynEnum> byId = dynEnumsById.getOrDefault(
-                fieldId, new HashMap<> ());
-        byId.put(d.getId(), d);
-        dynEnumsById.put(fieldId, byId);
+        dynEnumsByLabel.computeIfAbsent(fieldId, k -> new ConcurrentHashMap<>())
+                .put(d.getLabel(), d);
+        dynEnumsById.computeIfAbsent(fieldId, k -> new ConcurrentHashMap<>())
+                .put(d.getId(), d);
     }
 
     public void initializeElementTypes(List<ElementType> elementTypes) {
@@ -86,6 +86,17 @@ public class MetadataRegistry {
         fieldDefinitionsById = fieldDefinitions.stream().collect(toMap(FieldDefinition::getId, Function.identity()));
         fieldDefinitionsByKey = fieldDefinitions.stream().collect(toMap(FieldDefinition::getKey, Function.identity()));
         fieldDefinitionsInitialized = true;
+    }
+
+    public void initializeRelationTypes(List<RelationType> relationTypeList) {
+        if (! elementTypesInitialized) {
+            throw new RuntimeException("Missing initialization of ElementTypes");
+        }
+        if (relationTypesInitialized) {
+            throw new RuntimeException("Duplicate initialization of RelationTypes");
+        }
+        relationTypes = Set.copyOf(relationTypeList);
+        relationTypesInitialized = true;
     }
 
     private FieldDefinition registerFieldDefinition(FieldDefinitionEntity fieldDefEntity) {
@@ -135,7 +146,12 @@ public class MetadataRegistry {
 
 
     public ElementType getElementType(String id) {
-        return elementTypesById.get(id);
+        return findElementType(id).orElseThrow(
+                () -> new IllegalArgumentException("Unknown ElementType '%s'".formatted(id)));
+    }
+
+    public Optional<ElementType> findElementType(String id) {
+        return Optional.ofNullable(elementTypesById.get(id));
     }
 
     public FieldDefinition getFieldDefinition(Integer id) {
@@ -146,7 +162,15 @@ public class MetadataRegistry {
         return fieldDefinitionsByKey.get(key);
     }
 
+    /**
+     * Checks whether a relation triple of the given element types (left, EDGE, right)
+     * is declared in {@code relation_types}.
+     */
+    public boolean isRelationAllowed(ElementType left, ElementType edge, ElementType right) {
+        return relationTypes.contains(new RelationType(left.getId(), edge.getId(), right.getId()));
+    }
+
     public boolean isInitialized() {
-        return elementTypesInitialized && fieldDefinitionsInitialized;
+        return elementTypesInitialized && fieldDefinitionsInitialized && relationTypesInitialized;
     }
 }

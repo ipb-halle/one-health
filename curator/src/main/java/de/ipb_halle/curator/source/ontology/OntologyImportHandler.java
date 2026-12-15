@@ -71,7 +71,7 @@ public class OntologyImportHandler extends AbstractImportHandler {
             Literal value = solution.getLiteral(em.getSourceFieldName());
             FieldDefinition fieldDefinition = em.getIdentityMappingField();
             AbstractField queryField = createField(null, fieldDefinition, value.getString());
-            currentElement = elementService.loadByFieldValue(queryField);
+            currentElement = elementService.loadByFieldValue(queryField).orElse(null);
             if (currentElement == null) {
                 currentElement = createElement(em.getElementType(), fieldDefinition, value.getString());
             } else {

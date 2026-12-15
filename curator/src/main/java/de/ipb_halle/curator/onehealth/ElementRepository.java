@@ -30,9 +30,4 @@ public interface ElementRepository extends JpaRepository<ElementEntity, UUID>, J
 
     @Query("SELECT e FROM ElementEntity e WHERE e.typeId = :id")
     List<ElementEntity> findElementsByType(String id);
-
-    /**
-     * Fetch all Elements (supports dynamic criteria via {@link JpaSpecificationExecutor}).
-     */
-    List<ElementEntity> findAll();
 }

@@ -46,7 +46,8 @@ Startup logic is implemented via `CommandLineRunner` beans annotated with `@Orde
 
 ### Persistence
 - **Primary database:** PostgreSQL — all compiled/curated data lives here.
-- **Graph export target:** Neo4J — the PostgreSQL contents are later transformed into graph data.
+- **Graph export target:** Neo4J — the PostgreSQL contents are later transformed into graph data. The mechanism (programmatic via Spring Data Neo4j vs. CSV/APOC) is undecided; keep the Neo4j dependencies.
+- Open decisions and technical debt are tracked in `TODO.md`.
 - **ORM:** Hibernate (via Spring Data JPA) is used exclusively for database access.
 
 ### Database Schema Management
@@ -118,13 +119,15 @@ Sub-packages should only be used when they contain **3 to 5 or more** classes or
 
 Examples:
 
-Small domain (≤10 files) — keep flat:
+Small domain (≤10 files) — keep flat (as `metadata` is today):
 ```
 de.ipb_halle.curator/metadata/
 ├── MetadataRegistry.java
-├── MetadataLoader.java
 ├── MetadataRepository.java
-└── FieldTypeEnum.java
+├── ElementType.java
+├── FieldDefinition.java
+├── FieldType.java
+└── DynEnum.java
 ```
 
 Larger domain (≥15 files) — sub-packages become justified at that point.
@@ -208,6 +211,9 @@ class MyRepoTest {
 
 ### SQL Data Insertion in Tests
 When inserting test data in `@SpringBootTest` integration tests, use JDBC (`DbTestHelper`) rather than JPQL — uncommitted JDBC inserts are invisible to other transactions during the same test. In `@DataJpaTest` slice tests, you may use JPQL within the same transaction.
+
+### Coverage Goal
+Overall line/instruction coverage must stay **above 80 %** (jacoco report in `target/site/jacoco`). New or changed code comes with tests. Agents must remind the owner when coverage drops below this goal; the owner runs the build (no JDK in the agent container).
 
 ### Naming Conventions for Test Classes
 Integration tests and acceptance tests will be created manually. The naming scheme will be determined later.

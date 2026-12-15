@@ -45,9 +45,4 @@ public interface TextFieldRepository extends JpaRepository<TextFieldEntity, Orde
     @Query("SELECT t FROM TextFieldEntity t WHERE t.id.elementId = :elementId AND "
             + "t.id.fieldId = :fieldId ORDER BY t.id.order ASC")
     List<TextFieldEntity> findTextFields(UUID elementId, int fieldId);
-
-    /**
-     * Fetch all TextFields (supports dynamic criteria via {@link JpaSpecificationExecutor}).
-     */
-    List<TextFieldEntity> findAll();
 }

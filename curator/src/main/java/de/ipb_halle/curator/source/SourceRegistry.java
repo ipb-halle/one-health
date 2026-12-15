@@ -83,7 +83,7 @@ public class SourceRegistry {
         }
         for( var em : elementMappings) {
             DataSource ds = dataSourcesById.get(em.getDataSourceId());
-            ElementType et = metadataRegistry.getElementType(em.getElementTypeId());
+            ElementType et = metadataRegistry.findElementType(em.getElementTypeId()).orElse(null);
             FieldDefinition identityField = metadataRegistry.getFieldDefinition(em.getIdentityMapping());
             if ((ds == null) || (et == null) || (identityField == null)) {
                 throw new IllegalArgumentException("Unresolvable element mapping.");

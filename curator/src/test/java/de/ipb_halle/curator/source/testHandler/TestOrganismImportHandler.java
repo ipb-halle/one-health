@@ -56,7 +56,7 @@ public class TestOrganismImportHandler extends AbstractImportHandler {
             String value = record.get(em.getSourceFieldName());
             FieldDefinition fieldDefinition = em.getIdentityMappingField();
             AbstractField queryField = createField(null, fieldDefinition, value);
-            Element elementDTO = elementService.loadByFieldValue(queryField);
+            Element elementDTO = elementService.loadByFieldValue(queryField).orElse(null);
             if (elementDTO == null) {
                 return createElement(em.getElementType(), fieldDefinition, value);
             }

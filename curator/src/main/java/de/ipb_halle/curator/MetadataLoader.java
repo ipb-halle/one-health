@@ -48,6 +48,7 @@ public class MetadataLoader implements CommandLineRunner {
         metadataRegistry.initializeElementTypes(metadataRepository.findAllElementTypes());
         metadataRegistry.initializeFieldDefinitions(metadataRepository.findAllFieldDefinitions());
         metadataRegistry.initializeDynEnums(metadataRepository.findAllDynEnums());
+        metadataRegistry.initializeRelationTypes(metadataRepository.findAllRelationTypes());
         sourceRegistry.initializeDataSources(sourceRepository.findAllDataSources());
         sourceRegistry.initializeDataSourceParameters(sourceRepository.findAllDataSourceParameters());
         sourceRegistry.initializeElementMappings(sourceRepository.findAllElementMappings());

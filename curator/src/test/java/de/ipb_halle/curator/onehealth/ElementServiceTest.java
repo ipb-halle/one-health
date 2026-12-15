@@ -70,9 +70,20 @@ public class ElementServiceTest {
             TextFieldEntity textField = new TextFieldEntity(fieldId, "common sage");
             TextField field = TextField.createDTO(textField, fieldDef);
 
-            Element element = service.loadByFieldValue(field);
-            assertThat(element).isNotNull();
+            Element element = service.loadByFieldValue(field).orElseThrow();
             assertThat(element.getId()).isEqualTo(UUID.fromString(ElementIoTest.ORGANISM_ID1));
+        }
+    }
+
+    @Test
+    public void testLoadByFieldUnknownValueReturnsEmpty() throws Exception {
+        try (DbTestHelper helper = new DbTestHelper(container)) {
+            creator.setupFull(helper);
+            FieldDefinition fieldDef = registry.getFieldDefinition("ORGANISM:synonym");
+            IFieldId fieldId = new OrderedFieldId(null, fieldDef.getId(), 0);
+            TextField field = TextField.createDTO(new TextFieldEntity(fieldId, "no such name"), fieldDef);
+
+            assertThat(service.loadByFieldValue(field)).isEmpty();
         }
     }
 }

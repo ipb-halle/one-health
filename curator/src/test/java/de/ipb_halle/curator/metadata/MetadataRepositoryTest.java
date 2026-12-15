@@ -37,4 +37,9 @@ class MetadataRepositoryTest {
         List<FieldDefinitionEntity> fieldDefinitions = repository.findAllFieldDefinitions();
         assertThat(fieldDefinitions).hasSize(18);
     }
+
+    @Test
+    void testFindAllRelationTypes() {
+        assertThat(repository.findAllRelationTypes()).hasSize(8);
+    }
 }

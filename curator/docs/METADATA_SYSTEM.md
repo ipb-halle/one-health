@@ -2,63 +2,68 @@
 
 ## Overview
 
-The metadata system provides immutable, read-only lookup data loaded from the database at application startup. This covers three database tables that never change during runtime:
+The metadata system provides lookup data loaded from the database once at startup (phase 0 of the CLI pipeline). It describes *what can be stored*; the stored data itself lives in `elements`, `relations` and the typed value tables.
 
-| Table | Purpose | Map Key |
+| Table | Java class | Purpose |
 |---|---|---|
-| `node_types` | Entity kinds (Organism, Compound, Disease) | `String name` |
-| `field_types` | Field categories for polymorphic fields | Java enum `FieldTypeEnum` |
-| `field_definitions` | Specific field definitions with type reference | `String name` |
+| `element_types` | `ElementType` | Kinds of elements: `NODE` types (ORGANISM, COMPOUND, DISEASE, SYNONYM, SOURCE) and `EDGE` types (TREATS, PRODUCES, HAS_SYNONYM, SOURCED_FROM) |
+| `relation_types` | – | Allowed (left type, edge type, right type) triples |
+| `field_definitions` | `FieldDefinition` | Properties of an element type, each with a `FieldType` |
+| `dyn_enums` | `DynEnum` | Dynamic enumerations (label vocabularies) for fields of type `ENUM` |
+
+Field definitions are addressed by id or by key `"<ELEMENT_TYPE>:<name>"` (e.g. `ORGANISM:synonym`).
+
+## FieldType
+
+`FieldType` (Java enum, matching the database type `field_type_enum`) maps a field to its value table and entity:
+
+| FieldType | Table | Base type |
+|---|---|---|
+| `TEXT` | `text_fields` | TEXT |
+| `INTEGER` | `integer_fields` | INTEGER |
+| `ENUM` | `integer_fields` | INTEGER (value = `dyn_enums.id`) |
+| `UUID` | `text_fields` | TEXT |
+| `REAL` | `real_fields` | REAL |
+| `COMPOUND` | `compound_fields` | COMPOUND (chemical structure as string) |
+
+To add a field type: extend the database type, add an enum constant, and provide entity, repository, reader/writer and converter support in `de.ipb_halle.curator.fields`.
 
 ## Architecture
 
 ```
-de.ipb_halle.curator.metadata/
-├── enums/
-│   └── FieldTypeEnum.java            ← Enum from field_types.name (TEXT)
-├── model/
-│   ├── NodeTypeInfo.java             ← Immutable POJO for node_types
-│   └── FieldDefinitionInfo.java      ← Immutable POJO for field_definitions
-├── repository/
-│   └── MetadataRepository.java       ← Read-only JdbcTemplate queries
-├── service/
-│   └── MetadataLoader.java           ← @EventListener loads data at startup
-└── MetadataRegistry.java             ← Singleton holder (three maps)
+de.ipb_halle.curator/
+├── MetadataLoader.java            ← CommandLineRunner (@Order(0)): loads metadata and mappings
+└── metadata/
+    ├── MetadataRepository.java    ← JdbcTemplate queries (element types, field definitions, dyn enums)
+    ├── MetadataRegistry.java      ← holder and lookup for all metadata
+    ├── ElementType.java
+    ├── FieldDefinition.java / FieldDefinitionEntity.java
+    ├── FieldType.java
+    └── DynEnum.java
 ```
 
 ## Data Flow
 
-1. **Startup** — `MetadataLoader` receives `ApplicationReadyEvent` from Spring.
-2. **Load** — Queries the database via `JdbcTemplate` in `MetadataRepository`.
-3. **Populate** — Builds three maps and passes them to `MetadataRegistry.initialize()`.
-4. **Consume** — Other components `@Autowired` the registry to access lookup data.
-
-```
-Database ──► MetadataRepository (JdbcTemplate) ──► MetadataLoader ──► MetadataRegistry
-                                                                    │
-                                                            @Autowired by consumers
-```
-
-## FieldTypeEnum
-
-The `field_types` table maps to a Java enum. Each row's `name` column must be uppercase and is converted via `FieldTypeEnum.fromName("TEXT")`. This provides compile-time safety for type discrimination.
-
-To add a new field type:
-1. Insert a row into `field_types(name, ...)` in the database
-2. Add a corresponding enum constant to `FieldTypeEnum`
+1. `MetadataLoader.run()` reads via `MetadataRepository`.
+2. The registry is initialised **in this order** (enforced by exceptions): `initializeElementTypes` → `initializeFieldDefinitions` → `initializeDynEnums`.
+3. `SourceRegistry` is initialised afterwards and resolves its mappings against the `MetadataRegistry`.
+4. Consumers `@Autowired` the registry.
 
 ## MetadataRegistry API
 
-| Method | Returns | Unmodifiable |
+| Method | Returns | Notes |
 |---|---|---|
-| `getNodeTypesByName()` | `Map<String, NodeTypeInfo>` | Yes |
-| `getFieldDefsByType()` | `Map<FieldTypeEnum, List<FieldDefinitionInfo>>` | Yes |
-| `getFieldDefsByName()` | `Map<String, FieldDefinitionInfo>` | Yes |
-| `isInitialized()` | `boolean` | — |
+| `getElementType(String id)` | `ElementType` | throws `IllegalArgumentException` if unknown |
+| `findElementType(String id)` | `Optional<ElementType>` | |
+| `getFieldDefinition(Integer id)` / `getFieldDefinition(String key)` | `FieldDefinition` | `null` if unknown |
+| `getDynEnum(Integer fieldId, String label)` / `(Integer fieldId, Integer id)` | `DynEnum` | `null` for unknown label/id; throws if the field has no DynEnum |
+| `getDynEnumsByFieldId(Integer fieldId)` | `Map<String, DynEnum>` (unmodifiable) | |
+| `registerDynEnum(DynEnum)` | `DynEnum` | persists a new label at runtime (only for `ENUM` fields) |
+| `isInitialized()` | `boolean` | |
 
 ## Design Decisions
 
-- **No JPA entities** — These tables are read-only lookup data. JPA overhead (session management, dirty checking, lazy loading) is unnecessary.
-- **JdbcTemplate** — Lightweight, explicit SQL, no ORM mapping overhead.
-- **Unmodifiable maps** — Populated once at startup via `Collections.unmodifiableMap()`, then never changed. Safe for concurrent reads.
-- **Singleton scope** — All components are Spring singletons by default (`@Component`, `@Service`, `@Repository`).
+- **JdbcTemplate, no JPA entities for lookup data** — read-mostly data, no session or dirty-checking overhead. (`FieldDefinitionEntity` is a plain row holder used during initialisation.)
+- **Registry is the only mutable part** — `registerDynEnum` adds labels at runtime; the DynEnum maps are `ConcurrentHashMap`s.
+- **Singleton scope** — all components are Spring singletons.
+- Open points are tracked in `TODO.md`.

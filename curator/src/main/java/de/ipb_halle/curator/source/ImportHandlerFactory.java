@@ -7,10 +7,6 @@
  */
 package de.ipb_halle.curator.source;
 
-import de.ipb_halle.curator.fields.FieldConverter;
-import de.ipb_halle.curator.fields.FieldService;
-import de.ipb_halle.curator.metadata.MetadataRegistry;
-import de.ipb_halle.curator.onehealth.ElementService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -22,17 +18,7 @@ import org.springframework.stereotype.Component;
 public class ImportHandlerFactory {
 
     @Autowired
-    private MetadataRegistry registry;
-
-    @Autowired
-    private ElementService elementService;
-
-    @Autowired
-    private FieldConverter fieldConverter;
-
-    @Autowired
-    private FieldService fieldService;
-
+    private ImportServices services;
 
     public ImportHandler build(Class handlerClass) {
         try {
@@ -40,11 +26,7 @@ public class ImportHandlerFactory {
                     .getConstructor(new Class[0])
                     .newInstance();
 
-            return handler
-                    .setElementService(elementService)
-                    .setFieldConverter(fieldConverter)
-                    .setFieldService(fieldService)
-                    .setMetadataRegistry(registry);
+            return handler.setServices(services);
         } catch (Exception ex) {
             throw new RuntimeException("Instantiation of ImportHandler failed.", ex);
         }

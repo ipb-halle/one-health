@@ -75,6 +75,14 @@ class MetadataRegistryTest {
     }
 
     @Test
+    void getElementType_unknownIdThrows_findReturnsEmpty() {
+        Assertions.assertThatThrownBy(() -> registry.getElementType("NO_SUCH_TYPE"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(registry.findElementType("NO_SUCH_TYPE")).isEmpty();
+        assertThat(registry.findElementType("ORGANISM")).isPresent();
+    }
+
+    @Test
     void testFieldDefinition() {
         FieldDefinition fieldDef = registry.getFieldDefinition("ORGANISM:primary name");
         assertThat(fieldDef.getName()).isEqualTo("primary name");
@@ -93,7 +101,20 @@ class MetadataRegistryTest {
     }
 
     @Test
+    void isRelationAllowed_checksRelationTypes() {
+        ElementType organism = registry.getElementType("ORGANISM");
+        ElementType hasSynonym = registry.getElementType("HAS_SYNONYM");
+        ElementType synonym = registry.getElementType("SYNONYM");
+        ElementType source = registry.getElementType("SOURCE");
+
+        assertThat(registry.isRelationAllowed(organism, hasSynonym, synonym)).isTrue();
+        assertThat(registry.isRelationAllowed(organism, hasSynonym, source)).isFalse();
+    }
+
+    @Test
     void testMultiInitializationFails() {
+        Assertions.assertThatThrownBy(() -> registry.initializeRelationTypes(null))
+                .isInstanceOf(RuntimeException.class);
         Assertions.assertThatThrownBy(() -> registry.initializeDynEnums(null))
                 .isInstanceOf(RuntimeException.class);
         Assertions.assertThatThrownBy(() -> registry.initializeElementTypes(null))

@@ -28,9 +28,6 @@ public interface RelationRepository extends JpaRepository<Relation, RelationId>,
     @Query("SELECT r FROM Relation r WHERE r.id.leftId = :left AND r.id.relationId = :relation AND r.id.rightId = :right")
     Optional<Relation> findElement(UUID left, UUID relation, UUID right);
 
-
-    /**
-     * Fetch all Elements (supports dynamic criteria via {@link JpaSpecificationExecutor}).
-     */
-    List<Relation> findAll();
+    @Query("SELECT r FROM Relation r WHERE r.id.leftId = :leftId")
+    List<Relation> findRelationsByLeftId(UUID leftId);
 }

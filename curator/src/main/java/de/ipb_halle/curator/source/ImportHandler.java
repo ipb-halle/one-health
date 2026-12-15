@@ -7,10 +7,6 @@
  */
 package de.ipb_halle.curator.source;
 
-import de.ipb_halle.curator.fields.FieldConverter;
-import de.ipb_halle.curator.fields.FieldService;
-import de.ipb_halle.curator.metadata.MetadataRegistry;
-import de.ipb_halle.curator.onehealth.ElementService;
 import java.io.IOException;
 
 /**
@@ -19,10 +15,7 @@ import java.io.IOException;
  */
 public interface ImportHandler {
 
-    public ImportHandler setElementService(ElementService elementService);
-    public ImportHandler setFieldConverter(FieldConverter converter);
-    public ImportHandler setFieldService(FieldService fieldService);
-    public ImportHandler setMetadataRegistry(MetadataRegistry registry);
+    public ImportHandler setServices(ImportServices services);
 
     public void importSource(DataSource source) throws IOException;
 

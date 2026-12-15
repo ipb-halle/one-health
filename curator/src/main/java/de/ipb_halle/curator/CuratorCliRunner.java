@@ -7,7 +7,6 @@
  */
 package de.ipb_halle.curator;
 
-import de.ipb_halle.curator.onehealth.NodeWriter;
 import de.ipb_halle.curator.source.DataSource;
 import de.ipb_halle.curator.source.ImportHandler;
 import de.ipb_halle.curator.source.ImportHandlerFactory;
@@ -29,10 +28,6 @@ public class CuratorCliRunner implements CommandLineRunner {
 
     @Autowired
     private ImportHandlerFactory factory;
-
-
-    @Autowired
-    private NodeWriter nodeWriter;
 
     @Override
     public void run(String... args) throws Exception {

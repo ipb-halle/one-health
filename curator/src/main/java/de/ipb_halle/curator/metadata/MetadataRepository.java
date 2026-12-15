@@ -72,6 +72,16 @@ public class MetadataRepository {
         ));
     }
 
+    @Transactional(readOnly = true)
+    public List<RelationType> findAllRelationTypes() {
+        String sql = "SELECT left_type_id, relation_type_id, right_type_id FROM relation_types";
+        return jdbcTemplate.query(sql, (rs, rowNum) -> new RelationType(
+                rs.getString("left_type_id"),
+                rs.getString("relation_type_id"),
+                rs.getString("right_type_id")
+        ));
+    }
+
     /**
      * Load all field definitions from the database. Resolution of Elements
      * FieldTypes and FieldDefinitions is done during initialization of
