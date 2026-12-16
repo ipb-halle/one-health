@@ -28,11 +28,6 @@ import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { ITypeQuery } from '../../../features/visualization/co-ocurrence-search/models/type-query';
 import CoOccurrencesSummaryTour from './co-occurrences-summary-tour.component';
-import {
-    ILocalStorageStore,
-    LOCAL_STORAGE_KEYS,
-    STORES,
-} from '../../../store/inversify';
 
 import * as XLSX from 'xlsx';
 import { useNavigate } from 'react-router-dom';
@@ -41,6 +36,7 @@ import { toolDisclaimer } from '../../../shared';
 import React from 'react';
 import { RootStoreContext } from '@/app/providers/store-provider';
 import { observer } from 'mobx-react-lite';
+import { FormularComponent } from './FormularComponent';
 
 // ToDo: this code fixes the "old import method" for Plotly 2.6.0 and
 // we need to upgrade to Plotly 4.x asap to get rid of this.
@@ -97,9 +93,7 @@ const CoOccurrenceSummaryPageComponent: React.FC = () => {
 
     const [links, setLinks] = useState<any>([]);
 
-    const localStorageStore = dependencyFactory.get<ILocalStorageStore>(
-        STORES.ILocalStorageStore,
-    );
+    const warningStore = useContext(RootStoreContext).warningStore;
 
     const tutorialStore = useContext(RootStoreContext).tutorialStore;
 
@@ -110,12 +104,7 @@ const CoOccurrenceSummaryPageComponent: React.FC = () => {
             message: toolDisclaimer,
             acceptLabel: 'Understood',
             rejectLabel: 'Back',
-            accept: () => {
-                localStorageStore.setBooleanKeyValue(
-                    LOCAL_STORAGE_KEYS.showCoOccurrencesSummaryWarning,
-                    false,
-                );
-            },
+            accept: () => warningStore.ChangeShowCoOccurrencesSummaryWarning(false),
             reject: () => {
                 navigate('/');
             },
@@ -192,9 +181,7 @@ const CoOccurrenceSummaryPageComponent: React.FC = () => {
         setRightTypeQuery(loaded.query.rightTypeQuery);
 
         if (
-            localStorageStore.getBooleanKeyValue(
-                LOCAL_STORAGE_KEYS.showCoOccurrencesSummaryWarning,
-            )
+            warningStore.showCoOccurrencesSummaryWarning
         )
             confirmTermsAndConditions();
     };
@@ -227,13 +214,13 @@ const CoOccurrenceSummaryPageComponent: React.FC = () => {
         var labelx: string[] = [];
 
         graph.links
-        .sort((a: any, b: any) => b.value - a.value)
-        .forEach((x: any) => {
-            sourcex.push(nodesMap.get(x.source));
-            targetx.push(nodesMap.get(x.target));
-            valuex.push(x.value);
-            labelx.push(`${x.source} - ${x.label} - ${x.target}`);
-        });
+            .sort((a: any, b: any) => b.value - a.value)
+            .forEach((x: any) => {
+                sourcex.push(nodesMap.get(x.source));
+                targetx.push(nodesMap.get(x.target));
+                valuex.push(x.value);
+                labelx.push(`${x.source} - ${x.label} - ${x.target}`);
+            });
 
         setLeftTypeQuery(query.leftTypeQuery);
         setRightTypeQuery(query.rightTypeQuery);
@@ -306,6 +293,7 @@ const CoOccurrenceSummaryPageComponent: React.FC = () => {
         let list = items.map((query, index) => {
             return (
                 <div
+                    key={"coOccuranceList" + index}
                     style={{
                         padding: 5,
                         backgroundColor: '#F8F9FA',
@@ -370,7 +358,7 @@ const CoOccurrenceSummaryPageComponent: React.FC = () => {
             );
         });
 
-        return [<div className="grid grid-nogutter">{list}</div>];
+        return [<div key="co-occurance-container " className="grid grid-nogutter">{list}</div>];
     };
 
     const confirmCoOcurrenceVisualizationSave = () => {
@@ -413,6 +401,25 @@ const CoOccurrenceSummaryPageComponent: React.FC = () => {
                 rel="noreferrer"></a>
         );
     };
+
+    // "np" entity type's label property is a molecular formula, so render it via FormulaRenderer
+    const leftIsNP = leftTypeQuery?.type === 'np';
+    const rightIsNP = rightTypeQuery?.type === 'np';
+
+
+    const entityBodyTemplate =
+        (isNP: boolean, field: string) =>
+            // eslint-disable-next-line react/display-name
+            (rowData: any) => {
+                const value = rowData[field];
+
+                return (
+                    <FormularComponent
+                        isNP={isNP}
+                        formular={value}
+                    />
+                );
+            };
 
     return (
         <>
@@ -697,13 +704,21 @@ const CoOccurrenceSummaryPageComponent: React.FC = () => {
                                         tableStyle={{ minWidth: '50rem' }}>
                                         <Column
                                             field="leftEntity"
-                                            header="Left Entity"></Column>
+                                            header="Left Entity"
+                                            body={entityBodyTemplate(
+                                                leftIsNP,
+                                                'leftEntity',
+                                            )}></Column>
                                         <Column
                                             field="type"
                                             header="Relationship"></Column>
                                         <Column
                                             field="rightEntity"
-                                            header="Right Entity"></Column>
+                                            header="Right Entity"
+                                            body={entityBodyTemplate(
+                                                rightIsNP,
+                                                'rightEntity',
+                                            )}></Column>
                                         <Column
                                             field="sourceName"
                                             header="Source Name"></Column>

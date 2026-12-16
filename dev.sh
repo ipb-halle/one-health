@@ -39,7 +39,9 @@ p=`dirname $0`
 cd "$p"
 
 if [ -e ~/.onehealth ] ; then
+    set -a
     . ~/.onehealth
+    set +a
 else
     echo 'Configuration file "~/.onehealth" is missing'
     echo 'Aborting ...'

@@ -8,6 +8,7 @@ import {
 } from 'react';
 
 import { SERVICES } from '@/app/di/service-types';
+import { RootStoreContext } from '@/app/providers/store-provider';
 import { IEntityTypeService } from '@/features/metadata/services/entity-type-service';
 import { IGeneralSearchService } from '@/features/search/general-search/services/general-search-service';
 import { Button } from 'primereact/button';
@@ -37,11 +38,13 @@ import {
     LoadingPlaceholderComponent,
 } from '../../../../shared/components';
 import MolecularDrawComponent from '../../../../shared/components/molecular-draw.component';
-import { STORES } from '../../../../store/inversify';
-import { INeighborhoodExplorerStore } from '../../../../store/inversify/neighborhood-explorer-store';
 import { ISavedGraphVisualization } from '../../visualization-history/models/saved-graph-visualization';
 
+import { observer } from 'mobx-react-lite';
 import React from 'react';
+import FormulaRenderer from '@/shared/components/FormulaRenderer';
+import { CompoundProperty } from '@/core/types/CompoundProperty';
+
 const MemoChart = React.memo(CytoscapeInteractiveChartComponent);
 
 interface GraphExplorerProps {
@@ -93,9 +96,7 @@ const NeighborhoodExplorerComponent: React.FC<GraphExplorerProps> = ({
     const [selectedLink, setSelectedLink] = useState<any>(null);
 
     const neighborhoodExplorerStore =
-        dependencyFactory.get<INeighborhoodExplorerStore>(
-            STORES.INeighborhoodExplorerStore,
-        );
+        useContext(RootStoreContext).neighborhoodExplorerStore;
 
     const init = async () => {
         setQueryHistory(
@@ -104,10 +105,7 @@ const NeighborhoodExplorerComponent: React.FC<GraphExplorerProps> = ({
             ),
         );
 
-        if (
-            !neighborhoodExplorerStore.nodes ||
-            neighborhoodExplorerStore.nodes.length <= 0
-        ) {
+        if (neighborhoodExplorerStore.nodes?.length === 0) {
             const viz = await graphVisualizationHistoryService.get(
                 '0',
                 messageService!,
@@ -200,8 +198,10 @@ const NeighborhoodExplorerComponent: React.FC<GraphExplorerProps> = ({
         let list = items
             .sort((a, b) => a.position - b.position)
             .map((query, index) => {
+                const isFormula = query.name === CompoundProperty.MOLECULAR_FORMULAR;
                 return (
                     <div
+                        key={"compund-property" + index}
                         style={{
                             padding: 5,
                             backgroundColor: '#F8F9FA',
@@ -211,7 +211,12 @@ const NeighborhoodExplorerComponent: React.FC<GraphExplorerProps> = ({
                             overflowX: 'scroll',
                         }}>
                         <span style={{ marginLeft: 5 }}>
-                            <b>{query.name}</b>: {query.value}
+                            <b>{query.name}</b>:{' '}
+                            {isFormula ? (
+                                <FormulaRenderer formula={query.value} />
+                            ) : (
+                                query.value
+                            )}
                         </span>
                     </div>
                 );
@@ -231,6 +236,7 @@ const NeighborhoodExplorerComponent: React.FC<GraphExplorerProps> = ({
         let list = items.sort().map((query, index) => {
             return (
                 <div
+                    key={"synonym" + index}
                     style={{
                         padding: 5,
                         backgroundColor: '#F8F9FA',
@@ -258,6 +264,7 @@ const NeighborhoodExplorerComponent: React.FC<GraphExplorerProps> = ({
         let list = items.map((query, index) => {
             return (
                 <div
+                    key={"reference" + index}
                     style={{
                         padding: 5,
                         backgroundColor: '#F8F9FA',
@@ -306,6 +313,7 @@ const NeighborhoodExplorerComponent: React.FC<GraphExplorerProps> = ({
         let list = items.map((query, index) => {
             return (
                 <div
+                    key={"link" + index}
                     style={{
                         padding: 5,
                         backgroundColor: '#F8F9FA',
@@ -342,7 +350,7 @@ const NeighborhoodExplorerComponent: React.FC<GraphExplorerProps> = ({
         });
 
         return [
-            <div className="grid grid-nogutter">
+            <div key={"badge-container"} className="grid grid-nogutter">
                 <div style={{ overflow: 'scroll' }}>
                     <Badge
                         value={truncateString(
@@ -401,6 +409,7 @@ const NeighborhoodExplorerComponent: React.FC<GraphExplorerProps> = ({
         let list = items.map((query, index) => {
             return (
                 <div
+                    key={"results" + index}
                     style={{
                         padding: 5,
                         backgroundColor: '#F8F9FA',
@@ -452,7 +461,7 @@ const NeighborhoodExplorerComponent: React.FC<GraphExplorerProps> = ({
             );
         });
 
-        return [<div className="grid grid-nogutter">{list}</div>];
+        return [<div key="query-result-container" className="grid grid-nogutter">{list}</div>];
     };
 
     const listTemplate = (
@@ -463,6 +472,7 @@ const NeighborhoodExplorerComponent: React.FC<GraphExplorerProps> = ({
         let list = items.map((query, index) => {
             return (
                 <div
+                    key={"graph-visualsations" + index}
                     style={{
                         padding: 5,
                         backgroundColor: '#F8F9FA',
@@ -517,7 +527,7 @@ const NeighborhoodExplorerComponent: React.FC<GraphExplorerProps> = ({
             );
         });
 
-        return [<div className="grid grid-nogutter">{list}</div>];
+        return [<div key="graph-visualisation-container" className="grid grid-nogutter">{list}</div>];
     };
 
     const typeListTemplate = (
@@ -528,6 +538,7 @@ const NeighborhoodExplorerComponent: React.FC<GraphExplorerProps> = ({
         let list = items.map((query, index) => {
             return (
                 <div
+                    key={"entityType" + index}
                     style={{
                         padding: 5,
                         marginBottom: 5,
@@ -549,7 +560,7 @@ const NeighborhoodExplorerComponent: React.FC<GraphExplorerProps> = ({
             );
         });
 
-        return [<div className="grid grid-nogutter">{list}</div>];
+        return [<div key="entity-type-container" className="grid grid-nogutter">{list}</div>];
     };
 
     const accept = async () => {
@@ -567,7 +578,7 @@ const NeighborhoodExplorerComponent: React.FC<GraphExplorerProps> = ({
         );
     };
 
-    const reject = () => {};
+    const reject = () => { };
 
     const confirmGraphVisualizationSave = () => {
         confirmDialog({
@@ -1021,4 +1032,4 @@ const NeighborhoodExplorerComponent: React.FC<GraphExplorerProps> = ({
     );
 };
 
-export default NeighborhoodExplorerComponent;
+export default observer(NeighborhoodExplorerComponent);
