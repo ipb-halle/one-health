@@ -10,4 +10,8 @@ public class FeatureFlags {
     public boolean isDocumentUploadEnabled() {
         return documentUploadEnabled;
     }
+
+    public void setDocumentUploadEnabled(boolean documentUploadEnabled) {
+        this.documentUploadEnabled = documentUploadEnabled;
+    }
 }

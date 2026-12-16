@@ -32,7 +32,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@SpringBootTest(properties = "feature.document-upload-enabled=true")
 @AutoConfigureMockMvc
 @Testcontainers
 @DisplayName("DocumentUploadController Integration Tests")

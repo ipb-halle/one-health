@@ -1,10 +1,13 @@
 package de.ipb_halle.server.tests;
 
+import de.ipb_halle.server.config.FeatureFlags;
 import de.ipb_halle.server.postgre.models.DocumentRecord;
 import de.ipb_halle.server.postgre.models.DocumentRecordStatus;
 import de.ipb_halle.server.postgre.repositories.DocumentRecordRepository;
 import de.ipb_halle.server.services.DocumentPollerService;
 import de.ipb_halle.server.services.DocumentWorkerService;
+
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,14 +28,21 @@ class DocumentPollerServiceTest {
 
     @Mock
     private DocumentWorkerService documentWorkerService;
-
+    
+    private FeatureFlags featureFlags;
     // Built manually rather than via @InjectMocks: the int batchSize ctor arg has no mock counterpart
     private DocumentPollerService documentPollerService;
 
     private static final int BATCH_SIZE = 20;
 
+    @BeforeEach
+    void setUp() {
+        featureFlags = new FeatureFlags();
+        featureFlags.setDocumentUploadEnabled(true); // Default to enabled for existing tests
+    }
+
     private DocumentPollerService pollerWithBatchSize(int batchSize) {
-        return new DocumentPollerService(documentRecordRepository, documentWorkerService, batchSize);
+        return new DocumentPollerService(documentRecordRepository, documentWorkerService, batchSize, featureFlags);
     }
 
     private DocumentRecord pendingDocument(long id) {
@@ -116,5 +126,17 @@ class DocumentPollerServiceTest {
 
         // Assert
         verify(documentRecordRepository).findPendingDocumentsForProcessing(customBatchSize);
+    }
+
+    @Test
+    @DisplayName("Should do nothing when document upload feature flag is disabled")
+    void pollAndDispatch_featureFlagDisabled_doesNothing() {
+
+        featureFlags.setDocumentUploadEnabled(false);
+        documentPollerService = pollerWithBatchSize(BATCH_SIZE);
+
+        documentPollerService.pollAndDispatch();
+
+        verifyNoInteractions(documentRecordRepository, documentWorkerService);
     }
 }

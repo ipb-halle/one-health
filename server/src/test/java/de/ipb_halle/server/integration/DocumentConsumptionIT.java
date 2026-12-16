@@ -36,7 +36,8 @@ import static org.mockito.Mockito.*;
  */
 @SpringBootTest(properties = {
         "document.poller.delay-ms=200",
-        "document.downstream.max-wait-seconds=5"
+        "document.downstream.max-wait-seconds=5",
+        "feature.document-upload-enabled=true"
 })
 @Testcontainers
 @DisplayName("Document Consumption Pipeline Integration Tests")
