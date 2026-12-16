@@ -69,4 +69,21 @@ public class RelationServiceTest {
             assertThat(service.loadByLeftId(organism.getId())).isEmpty();
         }
     }
+
+    @Test
+    public void testFindEdgeByNaturalKey() throws Exception {
+        try (DbTestHelper helper = new DbTestHelper(container)) {
+            helper.deleteElements();
+            Element organism = element(helper, "ORGANISM");
+            Element edge = element(helper, "HAS_SYNONYM");
+            Element synonym = element(helper, "SYNONYM");
+            Element other = element(helper, "SYNONYM");
+            service.save(new RelationDTO(organism, edge, synonym));
+
+            var type = registry.getElementType("HAS_SYNONYM");
+            assertThat(service.findEdge(organism.getId(), type, synonym.getId()))
+                    .map(Element::getId).contains(edge.getId());
+            assertThat(service.findEdge(organism.getId(), type, other.getId())).isEmpty();
+        }
+    }
 }

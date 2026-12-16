@@ -64,6 +64,15 @@ public class ElementService {
         return Optional.of(element);
     }
 
+    @Transactional(readOnly = true)
+    public Optional<Element> loadById(UUID elementId) {
+        return repository.findElement(elementId).map(entity -> {
+            Element element = converter.createDTO(entity);
+            element.addFields(fieldService.loadFields(elementId));
+            return element;
+        });
+    }
+
     @Transactional
     public void save(Element element) {
         repository.save(element.createEntity());

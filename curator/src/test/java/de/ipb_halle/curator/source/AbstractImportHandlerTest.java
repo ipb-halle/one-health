@@ -70,6 +70,7 @@ class AbstractImportHandlerTest {
         Element right = new Element(synonymType);
         handler.addElement(left);
         handler.addElement(right);
+        when(relationService.findEdge(any(), any(), any())).thenReturn(Optional.empty());
 
         Optional<Element> edge = handler.createRelation(left, edgeType, right);
 
@@ -94,8 +95,40 @@ class AbstractImportHandlerTest {
     }
 
     @Test
+    void createRelation_sameTripleTwice_returnsSameEdgeAndOneTriple() {
+        when(registry.isRelationAllowed(organismType, edgeType, synonymType)).thenReturn(true);
+        when(relationService.findEdge(any(), any(), any())).thenReturn(Optional.empty());
+        Element left = new Element(organismType);
+        Element right = new Element(synonymType);
+
+        Element first = handler.createRelation(left, edgeType, right).orElseThrow();
+        Element second = handler.createRelation(left, edgeType, right).orElseThrow();
+
+        assertThat(second).isSameAs(first);
+        handler.doSave();
+        verify(relationService, times(1)).save(any(RelationDTO.class));
+    }
+
+    @Test
+    void createRelation_tripleInDatabase_reusesStoredEdgeWithoutNewTriple() {
+        when(registry.isRelationAllowed(organismType, edgeType, synonymType)).thenReturn(true);
+        Element left = new Element(organismType);
+        Element right = new Element(synonymType);
+        Element stored = new Element(edgeType);
+        when(relationService.findEdge(left.getId(), edgeType, right.getId()))
+                .thenReturn(Optional.of(stored));
+
+        Element edge = handler.createRelation(left, edgeType, right).orElseThrow();
+
+        assertThat(edge).isSameAs(stored);
+        handler.doSave();
+        verify(relationService, never()).save(any(RelationDTO.class));
+    }
+
+    @Test
     void reset_clearsElementsAndRelations() {
         when(registry.isRelationAllowed(organismType, edgeType, synonymType)).thenReturn(true);
+        when(relationService.findEdge(any(), any(), any())).thenReturn(Optional.empty());
         handler.createRelation(new Element(organismType), edgeType, new Element(synonymType));
 
         handler.doReset();

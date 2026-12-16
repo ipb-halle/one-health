@@ -92,23 +92,24 @@ INSERT INTO data_source_parameters (id, name, description, value) VALUES
             ?class syntax:type owl:Class
             . ?class ncbitaxon:has_rank ?rank
             . BIND(STRAFTER(STR(?class), "http://purl.obolibrary.org/obo/NCBITaxon_") AS ?id)
-            }');
+            }'),
+    ('OWL_ORGANISMS', 'SYNONYM_MATCH', 'a re-import matches synonyms by name and kind (STRICT, NAME_ONLY, EXCLUDING)', 'STRICT');
 
 INSERT INTO element_mappings (data_source_id, element_type_id, source_field_name, identity_mapping, multivalued) VALUES
     ('OWL_ORGANISMS', 'ORGANISM', 'id', 'ORGANISM:NCBItaxonId', false),
     ('CSV_ORGANISMS', 'ORGANISM', 'ncbitaxon', 'ORGANISM:NCBItaxonId', false);
 
 INSERT INTO field_mappings (data_source_id, source_field_name, mapping, multivalued) VALUES
-    ('OWL_ORGANISMS', 'http://purl.obolibrary.org/obo/OMO_0003003', 'ORGANISM:synonym', true),
-    ('OWL_ORGANISMS', 'http://purl.obolibrary.org/obo/OMO_0003006', 'ORGANISM:synonym', true),
-    ('OWL_ORGANISMS', 'http://purl.obolibrary.org/obo/OMO_0003007', 'ORGANISM:synonym', true),
-    ('OWL_ORGANISMS', 'http://purl.obolibrary.org/obo/OMO_0003012', 'ORGANISM:synonym', true),
-    ('OWL_ORGANISMS', 'http://purl.obolibrary.org/obo/ncbitaxon#blast_name', 'ORGANISM:synonym', true),
-    ('OWL_ORGANISMS', 'http://purl.obolibrary.org/obo/ncbitaxon#equivalent_name', 'ORGANISM:synonym', true),
-    ('OWL_ORGANISMS', 'http://purl.obolibrary.org/obo/ncbitaxon#genbank_common_name', 'ORGANISM:synonym', true),
-    ('OWL_ORGANISMS', 'http://purl.obolibrary.org/obo/ncbitaxon#in_part', 'ORGANISM:synonym', true),
-    ('OWL_ORGANISMS', 'http://purl.obolibrary.org/obo/ncbitaxon#scientific_name', 'ORGANISM:synonym', true),
-    ('OWL_ORGANISMS', 'http://purl.obolibrary.org/obo/ncbitaxon#synonym', 'ORGANISM:synonym', true),
+    ('OWL_ORGANISMS', 'http://purl.obolibrary.org/obo/OMO_0003003', 'SYNONYM:kind=LAYPERSON', true),
+    ('OWL_ORGANISMS', 'http://purl.obolibrary.org/obo/OMO_0003006', 'SYNONYM:kind=MISSPELLING', true),
+    ('OWL_ORGANISMS', 'http://purl.obolibrary.org/obo/OMO_0003007', 'SYNONYM:kind=MISNOMER', true),
+    ('OWL_ORGANISMS', 'http://purl.obolibrary.org/obo/OMO_0003012', 'SYNONYM:kind=ACRONYM', true),
+    ('OWL_ORGANISMS', 'http://purl.obolibrary.org/obo/ncbitaxon#blast_name', 'SYNONYM:kind=BLAST_NAME', true),
+    ('OWL_ORGANISMS', 'http://purl.obolibrary.org/obo/ncbitaxon#equivalent_name', 'SYNONYM:kind=EQUIVALENT_NAME', true),
+    ('OWL_ORGANISMS', 'http://purl.obolibrary.org/obo/ncbitaxon#genbank_common_name', 'SYNONYM:kind=GENBANK_COMMON_NAME', true),
+    ('OWL_ORGANISMS', 'http://purl.obolibrary.org/obo/ncbitaxon#in_part', 'SYNONYM:kind=IN_PART', true),
+    ('OWL_ORGANISMS', 'http://purl.obolibrary.org/obo/ncbitaxon#scientific_name', 'SYNONYM:kind=SCIENTIFIC_NAME', true),
+    ('OWL_ORGANISMS', 'http://purl.obolibrary.org/obo/ncbitaxon#synonym', 'SYNONYM:value', true),
     ('CSV_ORGANISMS', 'primary name', 'ORGANISM:primary name', false),
     ('CSV_ORGANISMS', 'growth form', 'ORGANISM:Growth form', false),
     ('CSV_ORGANISMS', 'synonym', 'ORGANISM:synonym', false);

@@ -9,6 +9,7 @@ package de.ipb_halle.curator.source;
 
 import de.ipb_halle.curator.metadata.FieldDefinition;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  *
@@ -20,9 +21,19 @@ public class FieldMapping {
     private final DataSource dataSource;
     private final String sourceFieldName;
     private final FieldDefinition mappingField;
+    private final String fixedValue;
     private final boolean multivalued;
 
     public FieldMapping(FieldMappingEntity fm, DataSource dataSource, FieldDefinition mappingField) {
+        this(fm, dataSource, mappingField, null);
+    }
+
+    /**
+     * @param fixedValue value of the mapping field, which is implied by the mapping itself
+     *        (e.g. the synonym kind {@code MISNOMER}); {@code null} if the value comes from the source
+     */
+    public FieldMapping(FieldMappingEntity fm, DataSource dataSource, FieldDefinition mappingField, String fixedValue) {
+        this.fixedValue = fixedValue;
         this.id = fm.getId();
         this.sourceFieldName = fm.getSourceFieldName();
         this.multivalued = fm.isMultivalued();
@@ -44,6 +55,10 @@ public class FieldMapping {
 
     public FieldDefinition getMappingField() {
         return mappingField;
+    }
+
+    public Optional<String> getFixedValue() {
+        return Optional.ofNullable(fixedValue);
     }
 
     public boolean isMultivalued() {

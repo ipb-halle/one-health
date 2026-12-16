@@ -7,6 +7,7 @@
  */
 package de.ipb_halle.curator.onehealth;
 
+import de.ipb_halle.curator.metadata.ElementType;
 import de.ipb_halle.curator.metadata.MetadataRegistry;
 import java.util.List;
 import java.util.Optional;
@@ -31,6 +32,9 @@ public class RelationService {
 
     @Autowired
     private RelationConverter converter;
+
+    @Autowired
+    private ElementConverter elementConverter;
 
     @Autowired
     private MetadataRegistry registry;
@@ -64,5 +68,20 @@ public class RelationService {
         return repository.findRelationsByLeftId(leftId).stream()
                 .map(converter::createDTO)
                 .toList();
+    }
+
+    /**
+     * Looks up the edge element of the given type connecting two elements. This is the
+     * natural key of a relation and makes relation creation idempotent. The returned
+     * element carries no fields.
+     */
+    @Transactional(readOnly = true)
+    public Optional<Element> findEdge(UUID leftId, ElementType edgeType, UUID rightId) {
+        List<ElementEntity> edges = repository.findEdgesJPQL(leftId, edgeType.getId(), rightId);
+        if (edges.size() > 1) {
+            logger.warn("{} edges of type {} exist between {} and {}; using the first",
+                    edges.size(), edgeType.getId(), leftId, rightId);
+        }
+        return edges.stream().findFirst().map(elementConverter::createDTO);
     }
 }

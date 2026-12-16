@@ -10,6 +10,7 @@ package de.ipb_halle.curator.source.ontology;
 import de.ipb_halle.curator.fields.AbstractField;
 import de.ipb_halle.curator.metadata.FieldDefinition;
 import de.ipb_halle.curator.onehealth.Element;
+import de.ipb_halle.curator.onehealth.SynonymMatcher;
 import de.ipb_halle.curator.source.AbstractImportHandler;
 import de.ipb_halle.curator.source.DataSource;
 import de.ipb_halle.curator.source.ElementMapping;
@@ -42,12 +43,15 @@ import org.apache.jena.vocabulary.RDF;
 public class OntologyImportHandler extends AbstractImportHandler {
 
     private final static String PARAMETER_QUERY = "QUERY";
+    private final static String SYNONYM = "SYNONYM";
 
     private Element currentElement;
+    private SynonymMatcher synonymMatcher;
 
     @Override
     public void importSource(DataSource source) {
         DatasetBuilder builder = new DatasetBuilder();
+        synonymMatcher = createSynonymMatcher(source);
         Dataset dataset = builder.createDataset(source.getSourceUrl().getFile());
         executeQuery(source, dataset);
     }
@@ -101,9 +105,7 @@ public class OntologyImportHandler extends AbstractImportHandler {
         String fieldValue = nodeToString(triple.getObject());
         FieldMapping fieldMapping = getFieldMapping(dataSource, triple.getPredicate());
         if (fieldMapping != null) {
-            FieldDefinition fieldDefinition = fieldMapping.getMappingField();
-            AbstractField field = createField(currentElement.getId(), fieldDefinition, fieldValue);
-            currentElement.addField(field);
+            addMappedValue(fieldMapping, fieldValue);
         }
     }
 
@@ -125,12 +127,24 @@ public class OntologyImportHandler extends AbstractImportHandler {
                     || p.equals(OWL.annotatedTarget))) {
                 FieldMapping fieldMapping = getFieldMapping(dataSource, stmt.getObject().asNode());
                 if (fieldMapping != null) {
-                    FieldDefinition fieldDefinition = fieldMapping.getMappingField();
-                    AbstractField field = createField(currentElement.getId(), fieldDefinition, fieldValue);
-                    currentElement.addField(field);
+                    addMappedValue(fieldMapping, fieldValue);
                 }
             }
         }
+    }
+
+    /**
+     * Mappings to the SYNONYM element type create synonym elements; the kind is the fixed value of
+     * the mapping, or the neutral kind if the mapping does not state one.
+     */
+    private void addMappedValue(FieldMapping fieldMapping, String value) {
+        FieldDefinition fieldDefinition = fieldMapping.getMappingField();
+        if (SYNONYM.equals(fieldDefinition.getElementType().getId())) {
+            addSynonym(currentElement, value,
+                    fieldMapping.getFixedValue().orElse(SynonymMatcher.NEUTRAL_KIND), synonymMatcher);
+            return;
+        }
+        currentElement.addField(createField(currentElement.getId(), fieldDefinition, value));
     }
 
     private FieldMapping getFieldMapping(DataSource dataSource, Node predicate) {

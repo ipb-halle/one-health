@@ -9,6 +9,7 @@ package de.ipb_halle.curator.source;
 
 import de.ipb_halle.curator.metadata.ElementType;
 import de.ipb_halle.curator.metadata.FieldDefinition;
+import de.ipb_halle.curator.metadata.FieldType;
 import de.ipb_halle.curator.metadata.MetadataRegistry;
 import java.net.MalformedURLException;
 
@@ -103,14 +104,25 @@ public class SourceRegistry {
         }
         for (var fm : fieldMappings) {
             DataSource ds = dataSourcesById.get(fm.getDataSourceId());
-            FieldDefinition field = metadataRegistry.getFieldDefinition(fm.getMapping());
-            if ((ds==null) || (field == null)) {
+            String[] mapping = fm.getMapping().split("=", 2);
+            FieldDefinition field = metadataRegistry.getFieldDefinition(mapping[0]);
+            String fixedValue = (mapping.length > 1) ? mapping[1] : null;
+            if ((ds==null) || (field == null)
+                    || ((fixedValue != null) && ! isDynEnumLabel(field, fixedValue))) {
                 throw new IllegalArgumentException("Unresolvable field mapping.");
             }
-            FieldMapping fieldMapping = new FieldMapping(fm, ds, field);
+            FieldMapping fieldMapping = new FieldMapping(fm, ds, field, fixedValue);
             ds.addFieldMapping(fieldMapping);
         }
         fieldMappingsInitialized = true;
+    }
+
+    /**
+     * A mapping may fix the value of an ENUM field, written as {@code TYPE:field=LABEL}.
+     */
+    private boolean isDynEnumLabel(FieldDefinition field, String label) {
+        return (field.getFieldType() == FieldType.ENUM)
+                && (metadataRegistry.getDynEnum(field.getId(), label) != null);
     }
 
     public List<DataSource> getDataSources() {

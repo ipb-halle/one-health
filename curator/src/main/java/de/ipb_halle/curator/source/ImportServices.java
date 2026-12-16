@@ -12,6 +12,7 @@ import de.ipb_halle.curator.fields.FieldService;
 import de.ipb_halle.curator.metadata.MetadataRegistry;
 import de.ipb_halle.curator.onehealth.ElementService;
 import de.ipb_halle.curator.onehealth.RelationService;
+import de.ipb_halle.curator.onehealth.SynonymService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -30,6 +31,9 @@ public class ImportServices {
     private RelationService relationService;
 
     @Autowired
+    private SynonymService synonymService;
+
+    @Autowired
     private FieldConverter fieldConverter;
 
     @Autowired
@@ -44,6 +48,10 @@ public class ImportServices {
 
     public RelationService getRelationService() {
         return relationService;
+    }
+
+    public SynonymService getSynonymService() {
+        return synonymService;
     }
 
     public FieldConverter getFieldConverter() {

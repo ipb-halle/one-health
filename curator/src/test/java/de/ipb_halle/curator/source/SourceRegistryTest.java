@@ -86,4 +86,18 @@ public class SourceRegistryTest {
         assertThat(ds.getHandler()).isAssignableTo(ImportHandler.class);
         assertThat(ds.getSourceUrl()).isNotNull();
     }
+
+    @Test
+    public void testFieldMappingWithFixedEnumValue() {
+        DataSource ds = sourceRegistry.getDataSourceById("OWL_ORGANISMS");
+        FieldMapping misnomer = (FieldMapping) ds.getFieldMappings()
+                .get("http://purl.obolibrary.org/obo/OMO_0003007");
+        assertThat(misnomer.getMappingField().getKey()).isEqualTo("SYNONYM:kind");
+        assertThat(misnomer.getFixedValue()).contains("MISNOMER");
+
+        FieldMapping neutral = (FieldMapping) ds.getFieldMappings()
+                .get("http://purl.obolibrary.org/obo/ncbitaxon#synonym");
+        assertThat(neutral.getFixedValue()).isEmpty();
+        assertThat(ds.getParameter("SYNONYM_MATCH")).isEqualTo("STRICT");
+    }
 }

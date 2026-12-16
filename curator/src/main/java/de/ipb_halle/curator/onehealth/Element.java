@@ -65,6 +65,14 @@ public class Element {
         }
     }
 
+    /**
+     * Replaces the value(s) of the field with the same name.
+     */
+    public void setField(AbstractField field) {
+        fields.remove(field.getFieldName());
+        addField(field);
+    }
+
     public void addFields(Collection<AbstractField> fields) {
         fields.stream().forEach(f -> addField(f));
     }
