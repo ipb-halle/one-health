@@ -125,34 +125,42 @@ class MetadataRegistryTest {
 
     @Test
     void testDynEnum() {
-        DynEnum dynEnum = registry.getDynEnum(8, "SHRUB");
-        assertThat(dynEnum.getId()).isEqualTo(2);
-        assertThat(dynEnum.getFieldDefinitionId()).isEqualTo(8);
+        final int enumFieldId = registry.getFieldDefinition("ORGANISM:Growth form").getId();
+        final int textFieldId = registry.getFieldDefinition("ORGANISM:primary name").getId();
+        final int intFieldId = registry.getFieldDefinition("ORGANISM:NCBItaxonId").getId();
+        DynEnum dynEnum = registry.getDynEnum(enumFieldId, "SHRUB");
+        assertThat(dynEnum.getId()).isGreaterThan(0);
+        assertThat(dynEnum.getFieldDefinitionId()).isEqualTo(enumFieldId);
         assertThat(dynEnum.getLabel()).isEqualTo("SHRUB");
         assertThat(dynEnum.getDescription()).isEqualTo("plant growing as a shrub");
-        Map<String, DynEnum> map = registry.getDynEnumsByFieldId(8);
+        Map<String, DynEnum> map = registry.getDynEnumsByFieldId(enumFieldId);
         assertThat(map.size()).isEqualTo(3);
-        assertThat(registry.getDynEnum(8, "PLANET")).isNull();
-        assertThat(registry.getDynEnum(8, 999999)).isNull();
-        dynEnum = new DynEnum(null, 8, "MOSS", "growth form of Bryophytes");
+        assertThat(registry.getDynEnum(enumFieldId, "PLANET")).isNull();
+        assertThat(registry.getDynEnum(enumFieldId, " shrub ")).isSameAs(dynEnum);
+        assertThat(registry.getDynEnum(enumFieldId, 999999)).isNull();
+        dynEnum = new DynEnum(null, enumFieldId, "MOSS", "growth form of Bryophytes");
         registry.registerDynEnum(dynEnum);
-        assertThat(registry.getDynEnum(8, "MOSS").getId()).isGreaterThan(3);
+        assertThat(registry.getDynEnum(enumFieldId, "MOSS").getId()).isGreaterThan(0);
+
+        registry.registerDynEnum(new DynEnum(null, enumFieldId, "TREE_LIKE", "test"));
+        assertThat(registry.getDynEnum(enumFieldId, "tree-like")).isNotNull();
+        assertThat(registry.getDynEnum(enumFieldId, "Tree like")).isNotNull();
 
         // attempts to lookup or register illegal values result in IllegalArgumentExceptions
-        Assertions.assertThatThrownBy(() -> registry.getDynEnumsByFieldId(7))
+        Assertions.assertThatThrownBy(() -> registry.getDynEnumsByFieldId(intFieldId))
                 .isInstanceOf(IllegalArgumentException.class);
 
-        Assertions.assertThatThrownBy(() -> registry.getDynEnum(1, 1))
+        Assertions.assertThatThrownBy(() -> registry.getDynEnum(textFieldId, 1))
                 .isInstanceOf(IllegalArgumentException.class);
 
-        Assertions.assertThatThrownBy(() -> registry.getDynEnum(1, "PLANET"))
+        Assertions.assertThatThrownBy(() -> registry.getDynEnum(textFieldId, "PLANET"))
                 .isInstanceOf(IllegalArgumentException.class);
 
-        final DynEnum temp1 = new DynEnum(null, 7, "CAR", "Motorized vehicle");
+        final DynEnum temp1 = new DynEnum(null, intFieldId, "CAR", "Motorized vehicle");
         Assertions.assertThatThrownBy(() -> registry.registerDynEnum(temp1))
                 .isInstanceOf(IllegalArgumentException.class);
 
-        final DynEnum temp2 = new DynEnum(null, 8, "MOSS", "growth form of Bryophytes");
+        final DynEnum temp2 = new DynEnum(null, enumFieldId, "MOSS", "growth form of Bryophytes");
         Assertions.assertThatThrownBy(() -> registry.registerDynEnum(temp2))
                 .isInstanceOf(IllegalArgumentException.class);
     }

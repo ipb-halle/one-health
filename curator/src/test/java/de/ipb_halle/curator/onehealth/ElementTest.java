@@ -31,7 +31,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 public class ElementTest {
 
     private final static String ELEMENT_TYPE_ID = "ORGANISM";
-    private final static int FIELD_DEFINITION_ID = 1;
+    private final static String FIELD_DEFINITION_KEY = "ORGANISM:primary name";
 
     @Autowired
     private MetadataRegistry registry;
@@ -43,7 +43,7 @@ public class ElementTest {
         Element element = new Element(id1, type);
         assertThat(element.getFields().size()).isEqualTo(0);
 
-        FieldDefinition fieldDef = registry.getFieldDefinition(FIELD_DEFINITION_ID);
+        FieldDefinition fieldDef = registry.getFieldDefinition(FIELD_DEFINITION_KEY);
         TextFieldEntity field = new TextFieldEntity(id1, fieldDef.getId(), 0, "Sample Organism");
         element.addField(TextField.createDTO(field, fieldDef));
         assertThat(element.getFields().size()).isEqualTo(1);

@@ -51,6 +51,14 @@ the export mechanism are described below.
   `field_mapping_parameters` tables in `0001_onehealth.sql`) are not implemented; neither entities
   nor logic exist. Revisit when a single data source needs different modes per field.
 
+### Organism identity and parent type (decided, not yet implemented)
+- Organisms from sources without a primary name (COCONUT) are found via synonyms, optionally excluding kinds (e.g. misnomer, misspelling) with `SynonymMatch.EXCLUDING`. The `primary name` field is a bootstrap device and will be dropped.
+- Names differ between sources (authority suffixes), so name normalisation rules are expected; a heterotypic name may belong to several organisms, so lookups may be ambiguous (WARN and skip, no exception).
+- No match: a new ORGANISM with a synonym is created. This needs a global `SynonymService.findParents(name, parentType, matcher)`.
+- Mapping syntax for the parent type of a synonym: `SYNONYM:value@COMPOUND`, `SYNONYM:value@ORGANISM`.
+- DynEnum labels are matched case-insensitively, spaces/hyphens as underscores; source PURLs are translated to labels in `field_mappings`.
+- No production database exists yet: seed ids may change; tests resolve ids through `MetadataRegistry`.
+
 ## Provenance
 
 `SOURCE` node (intrinsic reliability) + `SOURCED_FROM` edge (per-claim confidence, date) + a
@@ -81,8 +89,8 @@ existing edge element and creates no second edge or triple
 | 1 | Seed data: SYNONYM, SOURCE, HAS_SYNONYM, SOURCED_FROM, relation types, enums (`9901_testdata.sql`) | done |
 | 2 | `RelationService`, `RelationDTO`, `RelationConverter`, `AbstractImportHandler.createRelation` | done |
 | 2a | Idempotent relation creation | done (build pending) |
-| 3 | Repoint mappings  and handlers to SYNONYM elements (mapping syntax, lookup, migration of old synonym rows) | next |
+| 3 | Repoint mappings and handlers to SYNONYM elements. OWL import and lookup done; COCONUT handler, `@PARENT` syntax, retiring `primary name`/`synonym` fields open (see `TODO.md`) | in progress |
 | 4 | General-search view `text_content` (`text_fields` ⨝ `elements` ⨝ `field_definitions`), additive DDL | open |
 | 5 | Export: `RelationWriter` carries edge fields by joining the edge element to its field tables | open |
-| 6 | Tests: triple saves, synonym dedup (two parents, one SYNONYM, two triples), per-source confidence | with each step |
+| 6 | Tests: triple saves, synonym matching per parent, per-source confidence | with each step |
 | 7 | Mirror seed additions into `8000_data.sql` (production data) | after review |

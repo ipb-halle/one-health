@@ -8,10 +8,12 @@
 package de.ipb_halle.curator.fields.integer;
 
 import de.ipb_halle.curator.DbTestHelper;
+import de.ipb_halle.curator.FieldFixture;
 import de.ipb_halle.curator.TestDataCreator;
 import de.ipb_halle.curator.TestcontainersConfiguration;
 import de.ipb_halle.curator.metadata.MetadataRegistry;
 import de.ipb_halle.curator.onehealth.ElementIoTest;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -41,7 +43,6 @@ public class IntegerFieldIoTest {
     public final static String INTEGERFIELDS_CSV = "integer_fields.csv";
     public final static String BROKEN_CSV_1 = "dyn_enum_broken_1.csv";
     public final static String BROKEN_CSV_2 = "dyn_enum_broken_2.csv";
-    public final static String INTEGERFIELDS_MD5 = "51785187dd955c6afe7e5c1e293c35a6";
 
     public final static String INTEGERFIELD_NAME = "ORGANISM:NCBItaxonId";
     public final static String INTEGERFIELD_QUERY = "INSERT INTO integer_fields (element_id, field_id, field_order, value) VALUES (?,?,?,?)";
@@ -76,7 +77,8 @@ public class IntegerFieldIoTest {
         try (DbTestHelper helper = new DbTestHelper(container)) {
             creator.setupElements(helper);
 
-            InputStream input = this.getClass().getResourceAsStream(INTEGERFIELDS_CSV);
+            byte[] fixture = FieldFixture.load(this.getClass(), INTEGERFIELDS_CSV, registry);
+            InputStream input = new ByteArrayInputStream(fixture);
 
             /*
              * for generation of test data use this instead of the 'OutputStream output = ByteArrayOutputStream(...);': below
@@ -92,7 +94,7 @@ public class IntegerFieldIoTest {
             writer.write(output);
             MessageDigest digest = output.getMessageDigest();
             HexFormat format = HexFormat.of().withLowerCase();
-            assertThat(format.formatHex(digest.digest())).isEqualTo(INTEGERFIELDS_MD5);
+            assertThat(format.formatHex(digest.digest())).isEqualTo(format.formatHex(MessageDigest.getInstance("MD5").digest(fixture)));
         }
     }
 
@@ -101,10 +103,10 @@ public class IntegerFieldIoTest {
         try (DbTestHelper helper = new DbTestHelper(container)) {
             creator.setupElements(helper);
 
-            final InputStream input1 = this.getClass().getResourceAsStream(BROKEN_CSV_1);
+            final InputStream input1 = new ByteArrayInputStream(FieldFixture.load(this.getClass(), BROKEN_CSV_1, registry));
             Assertions.assertThatThrownBy(() -> reader.read(input1))
                     .isExactlyInstanceOf(IllegalArgumentException.class);
-            final InputStream input2 = this.getClass().getResourceAsStream(BROKEN_CSV_2);
+            final InputStream input2 = new ByteArrayInputStream(FieldFixture.load(this.getClass(), BROKEN_CSV_2, registry));
             Assertions.assertThatThrownBy(() -> reader.read(input2))
                     .isExactlyInstanceOf(IllegalArgumentException.class);
         }

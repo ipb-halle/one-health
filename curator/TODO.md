@@ -12,7 +12,8 @@ Collected notes; resolved items move to the bottom. Design rationale and step pl
 - [x] **`kind` on node**: decided, see `DESIGN.md`. Revisit only if data forces it.
 
 ## Technical debt / review notes
-- [ ] Step 3 remainder: `CoconutImportHandler`/`TestOrganismImportHandler` still write the multivalued `synonym(s)` fields; migrate old synonym rows; retire the field definitions and mappings (`8000_data.sql` is touched later).
+- [ ] Step 3 remainder, `CoconutImportHandler` (still writes multivalued `synonyms`, identifies organisms by `ORGANISM:synonym`). Decisions so far (see `DESIGN.md` "Synonyms"): parent type of a synonym is given in the mapping as `SYNONYM:value@COMPOUND` / `SYNONYM:value@ORGANISM` (not implemented yet in `SourceRegistry`/`FieldMapping`); organisms are identified via synonyms, not a primary name. Still needed: `SynonymService.findParents(name, parentType, matcher)` (global lookup), policy for no match (create ORGANISM + synonym) and for ambiguous match (WARN, skip), name normalisation for authority suffixes (`Pinus sylvestris` vs `Pinus sylvestris L., 1753`), multivalued-cell separator in the COCONUT CSV.
+- [ ] Retire `primary name` and `synonym` field definitions (ids 1-6 in the test seed) with their mappings and `field_mappings` rows; affects `NodeWriter` export order, CSV fixtures and tests. Then mirror to `8000_data.sql` (no production DB exists yet, ids may change freely).
 - [ ] `element_mapping_parameters` / `field_mapping_parameters` (commented out in `0001_onehealth.sql`) are not implemented on purpose (YAGNI, see `DESIGN.md`).
 - [ ] Seed `heterotypic`/`homotypic` synonym kinds once a source delivers them.
 - [ ] Generic `RuntimeException`s in `MetadataRegistry`, `SourceRegistry`, writers, `FieldConverter` (~40 sites, 12 files); no custom exception hierarchy (§4).
@@ -27,6 +28,8 @@ Collected notes; resolved items move to the bottom. Design rationale and step pl
 - [ ] Migration scripts: edit `0001_onehealth.sql` / `9901_testdata.sql` in place (test DB only); `8000_data.sql` (production data) is touched later.
 
 ## Resolved
+- Tests no longer hardcode field ids: CSV fixtures use `${ELEMENT:field}` placeholders resolved by `FieldFixture`; expected digests computed from the fixture. Build not run yet.
+- `MetadataRegistry.getDynEnum(fieldId, label)` matches labels case-insensitively, spaces/hyphens as `_`. PURL-to-label translation stays in `field_mappings` (`SYNONYM:kind=LABEL`). Build not run yet.
 - Step 3 (partly): `SynonymService`/`SynonymMatcher`/`SynonymMatch`, `AbstractImportHandler.addSynonym`, fixed-value field mappings (`SYNONYM:kind=LABEL`), `OntologyImportHandler` creates SYNONYM elements, OWL test mappings repointed. Build not run yet.
 - Idempotent relations: `RelationService.findEdge` + `AbstractImportHandler.createRelation` reuse an existing edge for the same (left, edge type, right), in-batch and in the database. Build not run yet.
 - Step 2: `RelationService`/`RelationDTO`/`RelationConverter`, relation types validated via `MetadataRegistry`, `ImportServices` replaces the per-service setters, `AbstractImportHandler.createRelation`. Build not run yet.

@@ -8,10 +8,12 @@
 package de.ipb_halle.curator.fields.text;
 
 import de.ipb_halle.curator.DbTestHelper;
+import de.ipb_halle.curator.FieldFixture;
 import de.ipb_halle.curator.TestDataCreator;
 import de.ipb_halle.curator.TestcontainersConfiguration;
 import de.ipb_halle.curator.metadata.MetadataRegistry;
 import de.ipb_halle.curator.onehealth.ElementIoTest;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -38,7 +40,6 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 public class TextFieldIoTest {
 
     public final static String TEXTFIELDS_CSV = "text_fields.csv";
-    public final static String TEXTFIELDS_MD5 = "a41d5842e26b0a6d35bfab055fc3676a";
 
     public final static String TEXTFIELD_NAME = "ORGANISM:primary name";
     public final static String TEXTFIELD_SYNONYM = "ORGANISM:synonym";
@@ -81,7 +82,8 @@ public class TextFieldIoTest {
         try (DbTestHelper helper = new DbTestHelper(container)) {
             creator.setupElements(helper);
 
-            InputStream input = this.getClass().getResourceAsStream(TEXTFIELDS_CSV);
+            byte[] fixture = FieldFixture.load(this.getClass(), TEXTFIELDS_CSV, registry);
+            InputStream input = new ByteArrayInputStream(fixture);
 
             /*
              * for generation of test data use this instead of the 'OutputStream output = ByteArrayOutputStream(...);': below
@@ -96,7 +98,7 @@ public class TextFieldIoTest {
             writer.write(output);
             MessageDigest digest = output.getMessageDigest();
             HexFormat format = HexFormat.of().withLowerCase();
-            assertThat(format.formatHex(digest.digest())).isEqualTo(TEXTFIELDS_MD5);
+            assertThat(format.formatHex(digest.digest())).isEqualTo(format.formatHex(MessageDigest.getInstance("MD5").digest(fixture)));
         }
     }
 

@@ -112,5 +112,5 @@ INSERT INTO field_mappings (data_source_id, source_field_name, mapping, multival
     ('OWL_ORGANISMS', 'http://purl.obolibrary.org/obo/ncbitaxon#synonym', 'SYNONYM:value', true),
     ('CSV_ORGANISMS', 'primary name', 'ORGANISM:primary name', false),
     ('CSV_ORGANISMS', 'growth form', 'ORGANISM:Growth form', false),
-    ('CSV_ORGANISMS', 'synonym', 'ORGANISM:synonym', false);
+    ('CSV_ORGANISMS', 'synonym', 'SYNONYM:value', false);
 

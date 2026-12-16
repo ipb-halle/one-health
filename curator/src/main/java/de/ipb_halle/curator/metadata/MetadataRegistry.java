@@ -59,7 +59,7 @@ public class MetadataRegistry {
     private void mapDynEnum(DynEnum d) {
         Integer fieldId = d.getFieldDefinitionId();
         dynEnumsByLabel.computeIfAbsent(fieldId, k -> new ConcurrentHashMap<>())
-                .put(d.getLabel(), d);
+                .put(normalizeLabel(d.getLabel()), d);
         dynEnumsById.computeIfAbsent(fieldId, k -> new ConcurrentHashMap<>())
                 .put(d.getId(), d);
     }
@@ -107,9 +107,17 @@ public class MetadataRegistry {
         return fieldDef;
     }
 
+    /**
+     * Labels are matched case-insensitively, with spaces and hyphens equal to underscores,
+     * so that source terms like 'misspelling' or 'common-name' resolve to 'MISSPELLING' / 'COMMON_NAME'.
+     */
+    static String normalizeLabel(String label) {
+        return label == null ? null : label.strip().replaceAll("[\\s-]+", "_").toUpperCase(java.util.Locale.ROOT);
+    }
+
     public DynEnum getDynEnum(Integer fieldId, String label) {
         if (dynEnumsByLabel.containsKey(fieldId)) {
-            return dynEnumsByLabel.get(fieldId).get(label);
+            return dynEnumsByLabel.get(fieldId).get(normalizeLabel(label));
         }
         throw new IllegalArgumentException("Field '%d' is not a DynEnum field".formatted(fieldId));
     }

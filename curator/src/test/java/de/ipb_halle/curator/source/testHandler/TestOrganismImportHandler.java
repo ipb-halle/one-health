@@ -10,6 +10,7 @@ package de.ipb_halle.curator.source.testHandler;
 import de.ipb_halle.curator.fields.AbstractField;
 import de.ipb_halle.curator.metadata.FieldDefinition;
 import de.ipb_halle.curator.onehealth.Element;
+import de.ipb_halle.curator.onehealth.SynonymMatcher;
 import de.ipb_halle.curator.source.AbstractImportHandler;
 import de.ipb_halle.curator.source.DataSource;
 import de.ipb_halle.curator.source.ElementMapping;
@@ -28,8 +29,13 @@ import org.apache.commons.csv.CSVRecord;
  */
 public class TestOrganismImportHandler extends AbstractImportHandler {
 
+    private static final String SYNONYM = "SYNONYM";
+
+    private SynonymMatcher synonymMatcher;
+
     @Override
     public void importSource(DataSource dataSource) throws IOException {
+        synonymMatcher = createSynonymMatcher(dataSource);
         String file = dataSource.getSourceUrl().getFile();
         InputStream input = this.getClass().getResourceAsStream(file);
         parseSource(dataSource, input);
@@ -46,9 +52,10 @@ public class TestOrganismImportHandler extends AbstractImportHandler {
     }
 
     private void parseRecord(DataSource dataSource, CSVRecord record) {
+        reset();
         Element elementDTO = parseElement(dataSource, record);
         parseFields(dataSource, record, elementDTO);
-        elementService.save(elementDTO);
+        save();
     }
 
     private Element parseElement(DataSource dataSource, CSVRecord record) {
@@ -60,6 +67,7 @@ public class TestOrganismImportHandler extends AbstractImportHandler {
             if (elementDTO == null) {
                 return createElement(em.getElementType(), fieldDefinition, value);
             }
+            addElement(elementDTO);
             return elementDTO;
         }
         return null;
@@ -69,7 +77,10 @@ public class TestOrganismImportHandler extends AbstractImportHandler {
         for (FieldMapping fm : (Collection<FieldMapping>) dataSource.getFieldMappings().values()) {
             String value = record.get(fm.getSourceFieldName());
             FieldDefinition fieldDefinition = fm.getMappingField();
-            if (elementDTO.getField(fieldDefinition.getName()) == null) {
+            if (SYNONYM.equals(fieldDefinition.getElementType().getId())) {
+                addSynonym(elementDTO, value,
+                        fm.getFixedValue().orElse(SynonymMatcher.NEUTRAL_KIND), synonymMatcher);
+            } else if (elementDTO.getField(fieldDefinition.getName()) == null) {
                 AbstractField field = createField(elementDTO.getId(), fieldDefinition, value);
                 elementDTO.addField(field);
             }
