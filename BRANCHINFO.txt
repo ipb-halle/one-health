@@ -1,1 +1,2 @@
-This is a branch for the implementation of a proper rendering of the molecular formulas.
+The featuring implemented on this branch is explained 
+in '/docs/document-processing-pipeline.md'.

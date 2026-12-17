@@ -7,6 +7,7 @@ import { TutorialStore } from './TutorialStore';
 import { WarningStore } from './WarningStore';
 import { NeighborhoodExplorerStore } from './NeighborhoodExplorerStore';
 import { AuthStore } from './AuthStore';
+import { FeatureFlagStore } from './FeatureFlagStore';
 
 export const RootStore = types
     .model('RootStore', {
@@ -18,6 +19,9 @@ export const RootStore = types
         warningStore: types.optional(WarningStore, {}),
         neighborhoodExplorerStore: types.optional(NeighborhoodExplorerStore, {}),
         authStore: types.optional(AuthStore, {}),
-    });
+    })
+    .volatile(() => ({
+        featureFlagStore: new FeatureFlagStore(),
+    }));
 
 export interface IRootStore extends Instance<typeof RootStore> { }

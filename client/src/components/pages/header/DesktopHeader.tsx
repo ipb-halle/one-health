@@ -5,9 +5,10 @@ import { Button } from "primereact/button";
 import type { MenuItem } from "primereact/menuitem";
 import { RootStoreContext } from "@/app/providers/store-provider";
 import { useContext, useRef } from "react";
-import { logout } from '@/generated/auth/auth/auth';
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import DesktopStartComponent from "./DesktopStartComponent";
+import { useDesktopUpload, DesktopUploadInput } from
+    './DesktopUploadButton';
 
 
 
@@ -16,6 +17,15 @@ const DesktopHeader: React.FC = () => {
     const authStore = rootStore.authStore;
     const navigate = useNavigate();
     const screenDeviceStore = rootStore.screenDeviceStore;
+    const documentUploadEnabled =
+        rootStore.featureFlagStore.documentUploadEnabled;
+
+    const {
+        fileUploadRef,
+        isUploading,
+        openFilePicker,
+        uploadHandler,
+    } = useDesktopUpload();
     const location = window.location;
 
     const userMenuRef = useRef<Menu>(null);
@@ -58,6 +68,15 @@ const DesktopHeader: React.FC = () => {
         ],
     };
 
+    const uploadItem: MenuItem = {
+        label: isUploading
+            ? 'Uploading...'
+            : 'Upload Document',
+        icon: 'pi pi-upload',
+        disabled: isUploading,
+        command: openFilePicker,
+    };
+        
     const userMenuItems: MenuItem[] = [
         {
             label: 'My Profile',
@@ -77,19 +96,22 @@ const DesktopHeader: React.FC = () => {
             },
         },
     ];
+  
+    const generalSearchItem: MenuItem = {
+        label: 'General Search',
+        icon: 'pi pi-search',
+        command: () => {
+            screenDeviceStore.setMenuVisibility(false);
+            navigate('/');
+        },
+    };
 
-    const items: MenuItem[] = [legalItems, visItems];
-
-    if (location.pathname !== '/') {
-        items.unshift({
-            label: 'General Search',
-            icon: 'pi pi-search',
-            command: () => {
-                screenDeviceStore.setMenuVisibility(false);
-                navigate('/');
-            },
-        });
-    }
+    const items: MenuItem[] = [
+        ...(location.pathname !== '/' ? [generalSearchItem] : []),
+        legalItems,
+        visItems,
+        ...(documentUploadEnabled ? [uploadItem] : []),
+    ];
 
     if (!authStore.isAuthenticated) {
         items.push({
@@ -132,7 +154,14 @@ const DesktopHeader: React.FC = () => {
                         </div>
                     ) : undefined
                 }
+                pt={{ start: { style: { marginRight: 'auto' } } }}
             />
+            {documentUploadEnabled && (
+                <DesktopUploadInput
+                    fileUploadRef={fileUploadRef}
+                    uploadHandler={uploadHandler}
+                />
+            )}
         </div>
     );
 };

@@ -56,6 +56,11 @@ import {
 } from '../../features/visualization/co-ocurrence-search/services/co-ocurrence-visualization-history-service';
 
 
+import {
+    IDocumentService,
+    DocumentService,
+} from '../../core/services/document-service';
+
 const dependencyFactory = new Container();
 
 dependencyFactory
@@ -104,5 +109,9 @@ dependencyFactory
 dependencyFactory
     .bind<MessageService>(SERVICES.MessageService)
     .to(ToastMessageService);
+
+dependencyFactory
+    .bind<IDocumentService>(SERVICES.IDocumentService)
+    .to(DocumentService);
 
 export { dependencyFactory };

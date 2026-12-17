@@ -12,6 +12,7 @@ function App() {
     const rootStore = useContext(RootStoreContext);
     const screenDeviceStore = rootStore.screenDeviceStore;
     const authStore = rootStore.authStore;
+    const featureFlagStore = rootStore.featureFlagStore;
     const { messageService } = useContext(MessageServiceContext);
 
     useEffect(
@@ -25,6 +26,10 @@ function App() {
         void authStore.loadCurrentUser();
     }, [authStore]);
 
+    useEffect(() => {
+        void featureFlagStore.load();
+    }, [featureFlagStore]);
+  
     // Check for authentication failure on initial render
     useEffect(() => {
         if (screenDeviceStore.isMobile) return; // Skip authentication error check on mobile devices
