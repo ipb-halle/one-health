@@ -1,10 +1,13 @@
 import React, {
-    ChangeEvent,
     useCallback,
     useContext,
     useRef,
     useState,
 } from 'react';
+import {
+    FileUpload,
+    FileUploadHandlerEvent,
+} from 'primereact/fileupload';
 import { dependencyFactory } from '@/app/di';
 import { SERVICES } from '@/app/di/service-types';
 import { IDocumentService } from '@/core/services/document-service';
@@ -12,7 +15,7 @@ import MessageServiceContext from '@/app/providers/messages/message-service.cont
 import { RootStoreContext } from '@/app/providers/store-provider';
 
 export const useDesktopUpload = () => {
-    const fileInputRef = useRef<HTMLInputElement>(null);
+    const fileUploadRef = useRef<FileUpload>(null);
     const [isUploading, setIsUploading] = useState(false);
 
     const rootStore = useContext(RootStoreContext);
@@ -22,18 +25,18 @@ export const useDesktopUpload = () => {
     const { messageService } = useContext(MessageServiceContext);
 
     const openFilePicker = useCallback(() => {
-        if (!documentUploadEnabled) return;
-        fileInputRef.current?.click();
-    }, [documentUploadEnabled]);
+        if (!documentUploadEnabled || isUploading) return;
+        fileUploadRef.current?.getInput()?.click();
+    }, [documentUploadEnabled, isUploading]);
 
-    const handleFileSelect = useCallback(
-        async (event: ChangeEvent<HTMLInputElement>) => {
-            if (!documentUploadEnabled) return;
+    const uploadHandler = useCallback(
+        async (event: FileUploadHandlerEvent) => {
+            const file = event.files[0];
 
-            const file = event.target.files?.[0];
-
-            // A missing message service must not prevent the upload.
-            if (!file) return;
+            if (!documentUploadEnabled || !file) {
+                event.options.clear();
+                return;
+            }
 
             setIsUploading(true);
 
@@ -43,45 +46,42 @@ export const useDesktopUpload = () => {
                         SERVICES.IDocumentService,
                     );
 
-                await documentService.uploadDocument(
-                    file,
-                    messageService,
-                );
+                await documentService.uploadDocument(file, messageService);
             } catch {
-                // This catch only prevents the async event handler's
-                // rejected Promise from becoming an unhandled rejection.
+                // DocumentService handles user-facing upload failures.
             } finally {
                 setIsUploading(false);
-
-                if (fileInputRef.current) {
-                    fileInputRef.current.value = '';
-                }
+                event.options.clear();
             }
         },
         [documentUploadEnabled, messageService],
     );
 
     return {
-        fileInputRef,
+        fileUploadRef,
         isUploading,
         openFilePicker,
-        handleFileSelect,
+        uploadHandler,
     };
 };
 
 interface DesktopUploadInputProps {
-    fileInputRef: React.RefObject<HTMLInputElement>;
-    onFileSelect: (event: ChangeEvent<HTMLInputElement>) => void;
+    fileUploadRef: React.RefObject<FileUpload>;
+    uploadHandler: (event: FileUploadHandlerEvent) => void;
 }
 
 export const DesktopUploadInput: React.FC<
     DesktopUploadInputProps
-> = ({ fileInputRef, onFileSelect }) => (
-    <input
-        ref={fileInputRef}
-        type="file"
-        style={{ display: 'none' }}
-        onChange={onFileSelect}
+> = ({ fileUploadRef, uploadHandler }) => (
+    <FileUpload
+        ref={fileUploadRef}
+        mode="basic"
+        name="file"
         accept=".pdf,.csv,.txt"
+        auto
+        customUpload
+        multiple={false}
+        uploadHandler={uploadHandler}
+        style={{ display: 'none' }}
     />
 );

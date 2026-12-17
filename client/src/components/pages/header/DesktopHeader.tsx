@@ -5,8 +5,7 @@ import { Button } from "primereact/button";
 import type { MenuItem } from "primereact/menuitem";
 import { RootStoreContext } from "@/app/providers/store-provider";
 import { useContext, useRef } from "react";
-import { logout } from '@/generated/auth/auth/auth';
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import DesktopStartComponent from "./DesktopStartComponent";
 import { useDesktopUpload, DesktopUploadInput } from
     './DesktopUploadButton';
@@ -21,7 +20,12 @@ const DesktopHeader: React.FC = () => {
     const documentUploadEnabled =
         rootStore.featureFlagStore.documentUploadEnabled;
 
-    const { fileInputRef, isUploading, openFilePicker, handleFileSelect, } = useDesktopUpload();
+    const {
+        fileUploadRef,
+        isUploading,
+        openFilePicker,
+        uploadHandler,
+    } = useDesktopUpload();
     const location = window.location;
 
     const userMenuRef = useRef<Menu>(null);
@@ -154,8 +158,8 @@ const DesktopHeader: React.FC = () => {
             />
             {documentUploadEnabled && (
                 <DesktopUploadInput
-                    fileInputRef={fileInputRef}
-                    onFileSelect={handleFileSelect}
+                    fileUploadRef={fileUploadRef}
+                    uploadHandler={uploadHandler}
                 />
             )}
         </div>
